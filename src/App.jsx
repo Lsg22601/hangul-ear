@@ -3,6 +3,7 @@ import Home from './pages/Home';
 import Alphabet from './pages/Alphabet';
 import Songs from './pages/Songs';
 import Dictation from './pages/Dictation';
+import Settings from './pages/Settings';
 
 const NAV = [
   ['home', '🏠', 'Главная'],
@@ -11,6 +12,8 @@ const NAV = [
   ['sep', 'Песни'],
   ['songs', '🎵', 'Мои песни'],
   ['dictation', '🎧', 'Диктант'],
+  ['sep', 'Ассистент'],
+  ['settings', '🤖', 'Настройки ИИ'],
 ];
 
 export default function App() {
@@ -36,6 +39,7 @@ export default function App() {
         {page === 'alphabet' ? <Alphabet />
           : page === 'songs' ? <Songs />
           : page === 'dictation' ? <Dictation songId={param} />
+          : page === 'settings' ? <Settings />
           : <Home />}
       </main>
     </>

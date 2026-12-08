@@ -1,8 +1,10 @@
 import { useStore, streak, lettersLearned, songStats } from '../lib/storage';
 import { go } from '../router';
+import { useAiSettings } from '../lib/aiSettings';
 
 export default function Home() {
   const s = useStore();
+  const ai = useAiSettings();
   const learned = lettersLearned(s);
   const all = s.songs.map((song) => ({ song, ...songStats(song) }));
   const linesDone = all.reduce((a, x) => a + x.done, 0);
@@ -66,7 +68,10 @@ export default function Home() {
             <span className="muted">{linesDone > 0 ? 'в процессе' : ''}</span>
           </div>
           <div className="lyric"><span>⏳ 3. Свои песни с YouTube</span><span className="muted"></span></div>
-          <div className="lyric"><span>🔒 4. Переводы и разбор от ИИ</span><span className="tag v2">v2</span></div>
+          <div className="lyric" style={{ cursor: 'pointer' }} onClick={() => go(ai.apiKey ? '/dictation' : '/settings')}>
+            <span>{ai.apiKey ? '✅' : '🔑'} 4. Переводы и разбор от ИИ</span>
+            <span className="muted">{ai.apiKey ? 'ключ добавлен' : 'добавить ключ →'}</span>
+          </div>
           <div className="lyric"><span>🔒 5. Карточки слов и грамматика</span><span className="tag v2">v2</span></div>
         </div>
       </div>

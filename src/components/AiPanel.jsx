@@ -1,0 +1,112 @@
+import { useState } from 'react';
+import { useAiSettings, MODELS } from '../lib/aiSettings';
+import { saveLineProgress } from '../lib/storage';
+import { go } from '../router';
+
+const scoreCls = (n) => (n >= 8 ? 'ok-msg' : n >= 5 ? 'warn' : 'bad');
+
+/** Разбор строки и проверка перевода от ИИ. Результат хранится в прогрессе строки. */
+export default function AiPanel({ song, idx, ru, en, onSaveTranslation }) {
+  const settings = useAiSettings();
+  const line = song.lines[idx];
+  const ai = song.progress?.[idx]?.ai || null;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  const translationChanged = ai && (ai.reviewedRu !== ru || ai.reviewedEn !== en) && (ru.trim() || en.trim());
+
+  const run = async () => {
+    onSaveTranslation();
+    setBusy(true);
+    setError(null);
+    try {
+      const { analyzeLine } = await import('../lib/ai');
+      const context = song.lines.slice(Math.max(0, idx - 2), idx + 3).map((l) => l.ko);
+      const result = await analyzeLine({ ko: line.ko, context, userRu: ru, userEn: en, songTitle: song.title });
+      saveLineProgress(song.id, idx, { ai: result });
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!settings.apiKey) {
+    return (
+      <div className="card inner ai-box">
+        <b>🤖 ИИ-разбор строки</b>
+        <div className="muted" style={{ margin: '6px 0 10px' }}>
+          Добавьте API-ключ Claude, и ИИ переведёт строку, разберёт каждое слово и проверит ваш перевод.
+        </div>
+        <button className="btn sm" onClick={() => go('/settings')}>Добавить ключ</button>
+      </div>
+    );
+  }
+
+  const modelName = MODELS.find((m) => m.id === settings.model)?.name || settings.model;
+
+  return (
+    <div className="ai-box">
+      <div className="row" style={{ marginTop: 12 }}>
+        <button className="btn ai-btn" onClick={run} disabled={busy}>
+          {busy ? '⏳ Claude думает…' : ai ? (translationChanged ? '🤖 Проверить новый перевод' : '🔄 Разобрать заново') : (ru.trim() || en.trim()) ? '🤖 Разобрать и проверить мой перевод' : '🤖 Разобрать строку'}
+        </button>
+        <span className="muted">{modelName}</span>
+      </div>
+      {error && (
+        <div className="bad" style={{ marginTop: 8, fontSize: 14 }}>
+          ❌ {error.message}{' '}
+          {['no-key', 'auth', 'model', 'perm'].includes(error.code) && (
+            <a href="#/settings">Открыть настройки</a>
+          )}
+        </div>
+      )}
+
+      {ai && (
+        <div className="card inner">
+          {ai.review && (
+            <div className="review">
+              <div className="row">
+                <b>Ваш перевод</b>
+                {ai.review.score_ru >= 0 && <span className={scoreCls(ai.review.score_ru)}>🇷🇺 {ai.review.score_ru}/10</span>}
+                {ai.review.score_en >= 0 && <span className={scoreCls(ai.review.score_en)}>🇬🇧 {ai.review.score_en}/10</span>}
+              </div>
+              <div style={{ margin: '6px 0' }}>{ai.review.feedback}</div>
+              {ai.review.score_ru >= 0 && ai.review.corrected_ru && <div className="muted">Исправлено: <span className="fix">{ai.review.corrected_ru}</span></div>}
+              {ai.review.score_en >= 0 && ai.review.corrected_en && <div className="muted">Corrected: <span className="fix">{ai.review.corrected_en}</span></div>}
+              {translationChanged && <div className="warn" style={{ fontSize: 13, marginTop: 6 }}>Вы изменили перевод после проверки. Нажмите кнопку выше, чтобы проверить заново.</div>}
+            </div>
+          )}
+
+          <div className="ai-tr">
+            <div>🇷🇺 {ai.translation_ru}</div>
+            <div>🇬🇧 {ai.translation_en}</div>
+            <div className="muted">🔊 [{ai.pronunciation}]</div>
+          </div>
+
+          <table className="words">
+            <thead><tr><th>Слово</th><th>Словарная форма</th><th>Значение</th><th>Грамматика</th></tr></thead>
+            <tbody>
+              {ai.words.map((w, i) => (
+                <tr key={i}>
+                  <td><b className="ko-word">{w.word}</b><div className="muted">[{w.pronunciation}]</div></td>
+                  <td>{w.base_form}</td>
+                  <td>{w.meaning_ru}<div className="muted">{w.meaning_en}</div></td>
+                  <td className="muted">{w.grammar}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          {ai.grammar_notes?.length > 0 && (
+            <div className="gram">
+              <b>Грамматика строки</b>
+              <ul>{ai.grammar_notes.map((g, i) => <li key={i}>{g}</li>)}</ul>
+            </div>
+          )}
+          <div className="muted" style={{ fontSize: 11 }}>Разбор: {ai.model} · ИИ может ошибаться</div>
+        </div>
+      )}
+    </div>
+  );
+}

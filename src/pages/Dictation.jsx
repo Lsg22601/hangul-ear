@@ -5,6 +5,7 @@ import { keysFor } from '../lib/hangul';
 import { fmtTime } from '../lib/lyrics';
 import SegmentPlayer from '../components/SegmentPlayer';
 import DiffView from '../components/DiffView';
+import AiPanel from '../components/AiPanel';
 import { go } from '../router';
 
 const RATES = [1, 0.75, 0.5];
@@ -226,25 +227,20 @@ function DictationInner({ song }) {
                   <textarea rows={2} value={en} onChange={(e) => setEn(e.target.value)} onBlur={saveTranslation} placeholder="your translation…" />
                 </div>
               </div>
-              <div className="row" style={{ marginTop: 10 }}>
-                <button className="btn sec" onClick={() => { saveTranslation(); setShowRef(true); }}>Сверить с эталоном</button>
-                <span className="tag v2">v2: перевод и разбор строки от ИИ</span>
-              </div>
-              {showRef && (
-                <div className="card inner">
-                  {line.ru || line.en ? (
-                    <>
-                      {line.ru && <div>🇷🇺 {line.ru}</div>}
-                      {line.en && <div>🇬🇧 {line.en}</div>}
-                    </>
-                  ) : (
-                    <div className="muted">
-                      Для этой строки эталона нет. Его можно добавить в тексте песни через «|»:
-                      <code> [0:12] 텍스트 | перевод | translation</code>
-                    </div>
-                  )}
+              {(line.ru || line.en) && (
+                <div className="row" style={{ marginTop: 10 }}>
+                  <button className="btn sec" onClick={() => { saveTranslation(); setShowRef(!showRef); }}>
+                    {showRef ? 'Скрыть эталон' : 'Сверить с эталоном из текста песни'}
+                  </button>
                 </div>
               )}
+              {showRef && (
+                <div className="card inner">
+                  {line.ru && <div>🇷🇺 {line.ru}</div>}
+                  {line.en && <div>🇬🇧 {line.en}</div>}
+                </div>
+              )}
+              <AiPanel song={song} idx={idx} ru={ru} en={en} onSaveTranslation={saveTranslation} />
             </div>
           )}
         </div>

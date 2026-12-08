@@ -7,4 +7,6 @@ export default defineConfig(({ command }) => ({
   base: command === 'build' ? '/hangul-ear/' : '/',
   // strictPort: если сайт уже запущен, второй экземпляр не стартует на другом порту
   server: { port: 5173, strictPort: true },
+  // SDK Claude лежит в отдельном файле и грузится только при первом обращении к ИИ
+  build: { chunkSizeWarningLimit: 600 },
 }));

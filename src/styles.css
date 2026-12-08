@@ -165,6 +165,23 @@ td.actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .preview { margin-top: 12px; background: var(--panel2); border-radius: 8px; padding: 10px 12px; }
 .problems { color: var(--warn); font-size: 13px; margin: 12px 0 0; padding-left: 18px; }
 
+/* ИИ */
+a { color: var(--accent2); }
+.key-chip { font-family: Consolas, monospace; background: var(--panel2); border: 1px solid var(--line); padding: 6px 12px; border-radius: 8px; font-size: 13px; }
+.model-opt { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; cursor: pointer; }
+.model-opt.on { border-color: var(--accent2); background: #18203a; }
+.model-opt input { margin-top: 4px; }
+.steps { margin: 0; padding-left: 20px; line-height: 1.9; font-size: 14px; }
+.ai-btn { background: linear-gradient(90deg, #7c5cff, var(--accent2)); }
+.ai-box .card.inner { line-height: 1.6; }
+.review { border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 12px; }
+.fix { color: var(--text); }
+.ai-tr { margin-bottom: 12px; font-size: 15px; line-height: 1.8; }
+table.words { font-size: 13px; margin-bottom: 10px; }
+table.words td { vertical-align: top; padding: 8px; }
+.ko-word { font-size: 17px; }
+.gram ul { margin: 6px 0 8px; padding-left: 20px; font-size: 14px; }
+
 @media (max-width: 1000px) {
   .dict-grid, .g2 { grid-template-columns: 1fr; }
   .lyrics-card { position: static; }
