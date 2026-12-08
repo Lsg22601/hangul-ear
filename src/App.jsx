@@ -4,11 +4,15 @@ import Alphabet from './pages/Alphabet';
 import Songs from './pages/Songs';
 import Dictation from './pages/Dictation';
 import Settings from './pages/Settings';
+import Cards from './pages/Cards';
+import { useStore, newLeftToday } from './lib/storage';
+import { queueCounts } from './lib/srs';
 
 const NAV = [
   ['home', '🏠', 'Главная'],
   ['sep', 'Учёба'],
   ['alphabet', 'ㄱ', 'Алфавит и раскладка'],
+  ['cards', '🃏', 'Карточки слов'],
   ['sep', 'Песни'],
   ['songs', '🎵', 'Мои песни'],
   ['dictation', '🎧', 'Диктант'],
@@ -18,6 +22,8 @@ const NAV = [
 
 export default function App() {
   const { page, param } = useRoute();
+  const s = useStore();
+  const dueCards = queueCounts(s.cards || [], newLeftToday(s)).due;
   return (
     <>
       <aside>
@@ -29,6 +35,7 @@ export default function App() {
             ) : (
               <button key={n[0]} className={page === n[0] ? 'active' : ''} onClick={() => go('/' + n[0])}>
                 <span className="ico">{n[1]}</span> {n[2]}
+                {n[0] === 'cards' && dueCards > 0 && <span className="badge">{dueCards}</span>}
               </button>
             ),
           )}
@@ -40,6 +47,7 @@ export default function App() {
           : page === 'songs' ? <Songs />
           : page === 'dictation' ? <Dictation songId={param} />
           : page === 'settings' ? <Settings />
+          : page === 'cards' ? <Cards />
           : <Home />}
       </main>
     </>

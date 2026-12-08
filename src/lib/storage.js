@@ -2,9 +2,13 @@
 import { useSyncExternalStore } from 'react';
 import { DEMO_SONG } from '../data/demoSong';
 import { LETTERS } from './hangul';
+import { newSrs, schedule } from './srs';
 
 const KEY = 'hangul-ear-v1';
-const fresh = () => ({ version: 1, letters: {}, songs: [structuredClone(DEMO_SONG)], days: [], typingBest: 0 });
+const fresh = () => ({
+  version: 1, letters: {}, songs: [structuredClone(DEMO_SONG)], days: [], typingBest: 0,
+  cards: [], cardDays: {}, cardSettings: { newPerDay: 10, mode: 'recognize', autoplay: true },
+});
 
 function load() {
   try {
@@ -26,6 +30,8 @@ function subscribe(cb) {
 export function useStore() {
   return useSyncExternalStore(subscribe, () => state);
 }
+
+export const getState = () => state;
 
 export function update(mutator) {
   const draft = structuredClone(state);
@@ -121,6 +127,78 @@ export function songStats(song) {
     avg: best.length ? best.reduce((a, b) => a + b, 0) / best.length : null,
   };
 }
+
+/* ---------- Карточки слов ---------- */
+
+export const cardKey = (ko) => (ko || '').trim().normalize('NFC');
+
+/** Добавляет карточки, пропуская уже существующие слова. Возвращает число добавленных */
+export function addCards(items) {
+  let added = 0;
+  update((d) => {
+    d.cards ??= [];
+    const have = new Set(d.cards.map((c) => cardKey(c.ko)));
+    for (const it of items) {
+      const ko = cardKey(it.ko);
+      if (!ko || have.has(ko)) continue;
+      have.add(ko);
+      d.cards.push({
+        id: 'c-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        ko,
+        ru: (it.ru || '').trim(),
+        en: (it.en || '').trim(),
+        pron: (it.pron || '').trim(),
+        example: (it.example || '').trim(),
+        exampleRu: (it.exampleRu || '').trim(),
+        note: (it.note || '').trim(),
+        source: it.source || 'manual',
+        created: Date.now() + added, // сохраняет порядок добавления
+        srs: newSrs(),
+      });
+      added++;
+    }
+  });
+  return added;
+}
+
+export function updateCard(id, patch) {
+  update((d) => {
+    const c = d.cards.find((x) => x.id === id);
+    if (c) Object.assign(c, patch);
+  });
+}
+
+export function deleteCard(id) {
+  update((d) => {
+    d.cards = d.cards.filter((x) => x.id !== id);
+  });
+}
+
+export function gradeCard(id, grade) {
+  update((d) => {
+    const c = d.cards.find((x) => x.id === id);
+    if (!c) return;
+    const wasNew = c.srs.state === 'new';
+    c.srs = schedule(c.srs, grade);
+    const day = ((d.cardDays ??= {})[fmtDay(new Date())] ??= { new: 0, reviews: 0 });
+    if (wasNew) day.new++;
+    day.reviews++;
+    markActive(d);
+  });
+}
+
+export function setCardSettings(patch) {
+  update((d) => {
+    d.cardSettings = { ...d.cardSettings, ...patch };
+  });
+}
+
+export function todayCardStats(s) {
+  return s.cardDays?.[fmtDay(new Date())] || { new: 0, reviews: 0 };
+}
+
+/** Сколько новых карточек ещё можно начать сегодня */
+export const newLeftToday = (s) => Math.max(0, (s.cardSettings?.newPerDay ?? 10) - todayCardStats(s).new);
 
 export function exportData() {
   return JSON.stringify(state, null, 2);

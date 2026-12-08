@@ -1,10 +1,12 @@
-import { useStore, streak, lettersLearned, songStats } from '../lib/storage';
+import { useStore, streak, lettersLearned, songStats, newLeftToday } from '../lib/storage';
+import { queueCounts } from '../lib/srs';
 import { go } from '../router';
 import { useAiSettings, hasKey, PROVIDERS } from '../lib/aiSettings';
 
 export default function Home() {
   const s = useStore();
   const ai = useAiSettings();
+  const cardQ = queueCounts(s.cards || [], newLeftToday(s));
   const learned = lettersLearned(s);
   const all = s.songs.map((song) => ({ song, ...songStats(song) }));
   const linesDone = all.reduce((a, x) => a + x.done, 0);
@@ -43,6 +45,15 @@ export default function Home() {
               <span>ㄱ Тренажёр алфавита: звук → буква</span><span className="muted">~10 мин</span>
             </div>
           )}
+          {cardQ.due > 0 ? (
+            <div className="todo" onClick={() => go('/cards')}>
+              <span>🃏 Карточки слов: {cardQ.due} к повторению</span><span className="muted">~{Math.max(2, Math.round(cardQ.due / 4))} мин</span>
+            </div>
+          ) : (s.cards || []).length === 0 ? (
+            <div className="todo" onClick={() => go('/cards')}>
+              <span>🃏 Начать учить слова: начальный набор из 40 слов</span><span className="muted">→</span>
+            </div>
+          ) : null}
           <div className="todo" onClick={() => go('/alphabet')}>
             <span>⌨️ Раскладка: серия без ошибок (рекорд {s.typingBest || 0})</span><span className="muted">~5 мин</span>
           </div>
@@ -72,7 +83,11 @@ export default function Home() {
             <span>{hasKey(ai) ? '✅' : '🔑'} 4. Переводы и разбор от ИИ</span>
             <span className="muted">{hasKey(ai) ? PROVIDERS[ai.provider].name : 'добавить ключ →'}</span>
           </div>
-          <div className="lyric"><span>🔒 5. Карточки слов и грамматика</span><span className="tag v2">v2</span></div>
+          <div className="lyric" style={{ cursor: 'pointer' }} onClick={() => go('/cards')}>
+            <span>{cardQ.mature > 0 ? '▶️' : '⏳'} 5. Карточки слов</span>
+            <span className="muted">{(s.cards || []).length ? `слов ${(s.cards || []).length}, выучено ${cardQ.mature}` : 'начать →'}</span>
+          </div>
+          <div className="lyric"><span>🔒 6. Уроки грамматики</span><span className="tag v2">v2</span></div>
         </div>
       </div>
     </>

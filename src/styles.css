@@ -188,6 +188,33 @@ table.words td { vertical-align: top; padding: 8px; }
 .ko-word { font-size: 17px; }
 .gram ul { margin: 6px 0 8px; padding-left: 20px; font-size: 14px; }
 
+/* Карточки */
+.badge { margin-left: auto; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 7px; }
+.sel { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; margin-left: 6px; font-family: inherit; }
+.flashcard { max-width: 640px; margin: 10px auto 0; text-align: center; padding: 24px; }
+.fc-tags { display: flex; gap: 8px; justify-content: center; align-items: center; margin-bottom: 8px; }
+.warn-tag { color: var(--warn); border-color: #6b5320; }
+.fc-front { padding: 18px 0 6px; }
+.fc-ko { font-size: 56px; font-weight: 700; margin-bottom: 10px; }
+.fc-ko.small { font-size: 34px; margin: 8px 0 4px; }
+.fc-ru { font-size: 26px; font-weight: 600; margin-bottom: 4px; }
+.fc-input { max-width: 340px; margin: 14px auto 0; display: block; text-align: center; }
+.fc-back { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 14px; line-height: 1.7; }
+.kbd-line { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.fc-ex { margin-top: 10px; background: var(--panel2); border-radius: 8px; padding: 8px 12px; }
+.ko-ex { cursor: pointer; font-size: 16px; }
+.grades { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 18px; }
+.grade { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--panel2); color: var(--text); cursor: pointer; font-size: 14px; }
+.grade small { color: var(--muted); font-size: 12px; }
+.grade kbd { margin-top: 2px; }
+.grade.again:hover, .grade.again.rec { border-color: var(--bad); background: #3d1a1d; }
+.grade.hard:hover, .grade.hard.rec { border-color: var(--warn); background: #33291a; }
+.grade.good:hover, .grade.good.rec { border-color: var(--ok); background: #173d2c; }
+.grade.easy:hover, .grade.easy.rec { border-color: var(--accent2); background: #18203a; }
+.review-done { text-align: center; padding: 40px 20px; }
+.review-done h2 { font-size: 20px; margin: 8px 0; }
+
 @media (max-width: 1000px) {
   .dict-grid, .g2 { grid-template-columns: 1fr; }
   .lyrics-card { position: static; }

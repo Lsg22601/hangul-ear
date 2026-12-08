@@ -1,0 +1,414 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useStore, getState, addCards, updateCard, deleteCard, gradeCard, setCardSettings,
+  newLeftToday, todayCardStats, cardKey,
+} from '../lib/storage';
+import { pickNext, queueCounts, previewLabel, statusText, fmtInterval } from '../lib/srs';
+import { compareLine } from '../lib/compare';
+import { keysFor } from '../lib/hangul';
+import { speak } from '../lib/tts';
+import DiffView from '../components/DiffView';
+import { STARTER_DECK } from '../data/starterDeck';
+import { go } from '../router';
+
+const GRADES = [
+  [1, 'Забыл', 'again'],
+  [2, 'Трудно', 'hard'],
+  [3, 'Хорошо', 'good'],
+  [4, 'Легко', 'easy'],
+];
+
+export default function Cards() {
+  const s = useStore();
+  const cards = s.cards || [];
+  const cfg = s.cardSettings;
+  const [now, setNow] = useState(Date.now());
+  const [reviewing, setReviewing] = useState(false);
+  const [editing, setEditing] = useState(null); // null | 'new' | card
+  const [msg, setMsg] = useState('');
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 15000);
+    return () => clearInterval(t);
+  }, []);
+
+  const newLeft = newLeftToday(s);
+  const q = queueCounts(cards, newLeft, now);
+  const today = todayCardStats(s);
+  const starterLeft = STARTER_DECK.filter((w) => !cards.some((c) => cardKey(c.ko) === cardKey(w.ko))).length;
+
+  if (reviewing) return <Review onExit={() => { setReviewing(false); setNow(Date.now()); }} />;
+
+  return (
+    <>
+      <h1>Карточки слов</h1>
+      <p className="sub">Интервальное повторение: слово возвращается тогда, когда вы начинаете его забывать.</p>
+
+      <div className="grid g3">
+        <div className="card">
+          <div className="muted">К повторению сейчас</div>
+          <div className="big">{q.due}</div>
+          <div className="muted">новых {q.newToday} · повторить {q.review} · изучаются {q.learning}</div>
+        </div>
+        <div className="card">
+          <div className="muted">Всего слов</div>
+          <div className="big">{cards.length}</div>
+          <div className="muted">выучено (интервал от 21 дня): {q.mature}</div>
+        </div>
+        <div className="card">
+          <div className="muted">Сегодня</div>
+          <div className="big">{today.reviews}</div>
+          <div className="muted">ответов · новых слов начато {today.new} из {cfg.newPerDay}</div>
+        </div>
+      </div>
+
+      <div className="card" style={{ marginTop: 16 }}>
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          <div className="row">
+            <button className="btn" disabled={q.due === 0 && !q.upcoming} onClick={() => setReviewing(true)}>
+              {q.due > 0 ? `▶ Начать повторение (${q.due})` : q.upcoming ? '▶ Повторить изучаемые заранее' : 'На сегодня всё повторено'}
+            </button>
+            {q.due === 0 && q.upcoming && <span className="muted">следующая через {fmtInterval(q.upcoming - now)}</span>}
+            {q.due === 0 && !q.upcoming && cards.length > 0 && <span className="muted">🎉 Приходите завтра</span>}
+          </div>
+          <div className="row">
+            <span className="muted">Режим:</span>
+            {[['recognize', '🇰🇷 → перевод'], ['type', 'перевод → ⌨️ 🇰🇷'], ['mix', 'вперемешку']].map(([v, t]) => (
+              <button key={v} className={'chip' + (cfg.mode === v ? ' on' : '')} onClick={() => setCardSettings({ mode: v })}>{t}</button>
+            ))}
+          </div>
+        </div>
+        <div className="row" style={{ marginTop: 12 }}>
+          <label className="muted">Новых слов в день:
+            <select className="sel" value={cfg.newPerDay} onChange={(e) => setCardSettings({ newPerDay: Number(e.target.value) })}>
+              {[5, 10, 15, 20, 30, 50].map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+          <label className="chip">
+            <input type="checkbox" checked={cfg.autoplay} onChange={(e) => setCardSettings({ autoplay: e.target.checked })} /> 🔊 озвучивать слово
+          </label>
+        </div>
+      </div>
+
+      {cards.length === 0 && (
+        <div className="note info" style={{ marginTop: 16 }}>
+          Карточек пока нет. Добавьте <b>начальный набор</b> из {STARTER_DECK.length} частых слов, добавьте слово вручную
+          или откройте <a href="#/dictation">диктант</a>: после ИИ-разбора строки слова добавляются одной кнопкой.
+        </div>
+      )}
+
+      <div className="row" style={{ marginTop: 16 }}>
+        {!editing && <button className="btn sec" onClick={() => setEditing('new')}>+ Добавить слово</button>}
+        {starterLeft > 0 && (
+          <button className="btn sec" onClick={() => { const n = addCards(STARTER_DECK); setMsg(`📦 Добавлено слов: ${n}. Новые слова будут появляться по ${cfg.newPerDay} в день.`); }}>
+            📦 Начальный набор ({starterLeft} {starterLeft === STARTER_DECK.length ? 'слов' : 'новых'})
+          </button>
+        )}
+        {msg && <span className="ok-msg">{msg}</span>}
+      </div>
+
+      {editing && <CardForm key={editing === 'new' ? 'new' : editing.id} initial={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />}
+
+      {cards.length > 0 && <CardList cards={cards} now={now} onEdit={(c) => { setEditing(c); window.scrollTo({ top: 300, behavior: 'smooth' }); }} />}
+    </>
+  );
+}
+
+/* ---------- Повторение ---------- */
+
+const hashId = (id) => [...(id || '')].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+
+function Review({ onExit }) {
+  const s = useStore();
+  const cfg = s.cardSettings;
+  const [ahead, setAhead] = useState(false);
+  const [curId, setCurId] = useState(null);
+  const [revealed, setRevealed] = useState(false);
+  const [input, setInput] = useState('');
+  const [result, setResult] = useState(null);
+  const [done, setDone] = useState(0);
+  const [started, setStarted] = useState(false);
+  const inputRef = useRef(null);
+
+  const card = s.cards.find((c) => c.id === curId) || null;
+  const mode = cfg.mode === 'mix' ? (hashId(curId) % 2 ? 'type' : 'recognize') : cfg.mode;
+  const q = queueCounts(s.cards, newLeftToday(s));
+
+  const advance = (aheadFlag = ahead, skipId = null) => {
+    const st = getState();
+    const n = pickNext(st.cards, newLeftToday(st), Date.now(), aheadFlag, skipId);
+    setCurId(n?.id || null);
+    setRevealed(false);
+    setInput('');
+    setResult(null);
+  };
+
+  useEffect(() => {
+    advance(false);
+    setStarted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!card) return;
+    if (mode === 'recognize' && cfg.autoplay) speak(card.ko);
+    if (mode === 'type') setTimeout(() => inputRef.current?.focus(), 50);
+  }, [curId]);
+
+  const reveal = () => {
+    setRevealed(true);
+    if (mode === 'type' || !cfg.autoplay) speak(card.ko);
+  };
+
+  const check = () => {
+    if (!input.trim()) return reveal();
+    setResult(compareLine(card.ko, input));
+    setRevealed(true);
+    speak(card.ko);
+    inputRef.current?.blur();
+  };
+
+  const grade = (g) => {
+    const id = card.id;
+    gradeCard(id, g);
+    setDone((x) => x + 1);
+    // В режиме «заранее» не показываем ту же карточку сразу снова
+    advance(ahead, ahead ? id : null);
+  };
+
+  const recommended = result ? (result.perfect ? 3 : result.accuracy >= 0.6 ? 2 : 1) : null;
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (!card || e.target.closest?.('input, textarea, select')) return;
+      if (!revealed && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); reveal(); return; }
+      if (revealed && ['1', '2', '3', '4'].includes(e.key)) { e.preventDefault(); grade(Number(e.key)); }
+      if (revealed && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); grade(recommended || 3); }
+      if (e.key === 'r' || e.key === 'к') speak(card.ko);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  if (!started) return null;
+
+  if (!card) {
+    return (
+      <div className="card review-done">
+        <div className="big">🎉</div>
+        <h2>{done > 0 ? `Готово! Ответов за занятие: ${done}` : 'Сейчас повторять нечего'}</h2>
+        {q.upcoming ? (
+          <>
+            <div className="muted">Следующая изучаемая карточка через {fmtInterval(q.upcoming - Date.now())}.</div>
+            <div className="row" style={{ justifyContent: 'center', marginTop: 12 }}>
+              <button className="btn" onClick={() => { setAhead(true); advance(true); }}>Продолжить сейчас</button>
+              <button className="btn sec" onClick={onExit}>К списку карточек</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="muted">Новые повторения появятся завтра. Можно добавить новые слова из песен.</div>
+            <div className="row" style={{ justifyContent: 'center', marginTop: 12 }}>
+              <button className="btn" onClick={onExit}>К списку карточек</button>
+              <button className="btn sec" onClick={() => go('/dictation')}>🎧 К диктанту</button>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  const isNew = card.srs.state === 'new';
+
+  return (
+    <>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <h1>Повторение</h1>
+        <div className="row">
+          <span className="muted">новых {q.newToday} · повторить {q.review} · изучаются {q.learning} · ответов {done}</span>
+          <button className="btn sec sm" onClick={onExit}>✕ Закончить</button>
+        </div>
+      </div>
+
+      <div className="card flashcard">
+        <div className="fc-tags">
+          {isNew && <span className="tag v2">новое слово</span>}
+          {card.srs.state === 'relearning' && <span className="tag warn-tag">забытое</span>}
+          <span className="muted">{mode === 'recognize' ? 'Вспомните перевод' : 'Напишите по-корейски'}</span>
+        </div>
+
+        {mode === 'recognize' ? (
+          <div className="fc-front">
+            <div className="fc-ko">{card.ko}</div>
+            <button className="btn sec sm" onClick={() => speak(card.ko)}>🔊 Послушать (R)</button>
+          </div>
+        ) : (
+          <div className="fc-front">
+            <div className="fc-ru">{card.ru || card.en}</div>
+            {card.ru && card.en && <div className="muted">{card.en}</div>}
+            <input
+              ref={inputRef}
+              className="big-input fc-input"
+              lang="ko"
+              value={input}
+              disabled={revealed}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); check(); } }}
+              placeholder="печатайте на корейской раскладке…"
+            />
+          </div>
+        )}
+
+        {!revealed ? (
+          <div className="row" style={{ justifyContent: 'center', marginTop: 18 }}>
+            <button className="btn" onClick={mode === 'type' ? check : reveal}>
+              {mode === 'type' ? 'Проверить (Enter)' : 'Показать ответ (пробел)'}
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="fc-back">
+              {mode === 'type' && (
+                <>
+                  {result && !result.perfect && <DiffView result={result} maxNotes={3} />}
+                  {result?.perfect && <div className="ok-msg">✅ Верно!</div>}
+                  <div className="fc-ko small">{card.ko} <button className="btn sec sm" onClick={() => speak(card.ko)}>🔊</button></div>
+                </>
+              )}
+              {card.pron && <div className="muted">[{card.pron}]</div>}
+              {mode === 'recognize' && (
+                <>
+                  <div className="fc-ru">{card.ru}</div>
+                  {card.en && <div className="muted">{card.en}</div>}
+                </>
+              )}
+              <div className="kbd-line">⌨️ <span className="kbd-seq">{keysFor(card.ko.replace(/[^가-힣]/g, '')).join(' ')}</span></div>
+              {card.example && (
+                <div className="fc-ex">
+                  <span className="ko-ex" onClick={() => speak(card.example)} title="Послушать">🔊 {card.example}</span>
+                  {card.exampleRu && <div className="muted">{card.exampleRu}</div>}
+                </div>
+              )}
+              {card.note && <div className="muted">{card.note}</div>}
+            </div>
+            <div className="grades">
+              {GRADES.map(([g, label, cls]) => (
+                <button key={g} className={`grade ${cls}` + (recommended === g ? ' rec' : '')} onClick={() => grade(g)}>
+                  <b>{label}</b>
+                  <small>{previewLabel(card.srs, g)}</small>
+                  <kbd>{g}</kbd>
+                </button>
+              ))}
+            </div>
+            <div className="muted" style={{ textAlign: 'center', marginTop: 8 }}>
+              Клавиши 1–4 или пробел ({recommended ? 'рекомендованная оценка' : '«Хорошо»'})
+            </div>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+/* ---------- Добавление и редактирование ---------- */
+
+function CardForm({ initial, onDone }) {
+  const [f, setF] = useState({
+    ko: initial?.ko || '', ru: initial?.ru || '', en: initial?.en || '', pron: initial?.pron || '',
+    example: initial?.example || '', exampleRu: initial?.exampleRu || '', note: initial?.note || '',
+  });
+  const s = useStore();
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const dup = !initial && s.cards.some((c) => cardKey(c.ko) === cardKey(f.ko));
+  const ok = f.ko.trim() && (f.ru.trim() || f.en.trim()) && !dup;
+
+  const save = () => {
+    if (!ok) return;
+    if (initial) updateCard(initial.id, { ...f, ko: cardKey(f.ko) });
+    else addCards([f]);
+    onDone();
+  };
+
+  return (
+    <div className="card form" style={{ marginTop: 16 }}>
+      <h3>{initial ? 'Изменить карточку' : 'Новая карточка'}</h3>
+      <div className="grid g2">
+        <label>Слово по-корейски *
+          <input type="text" lang="ko" value={f.ko} onChange={set('ko')} placeholder="사랑" />
+          {dup && <small className="warn">Такое слово уже есть</small>}
+        </label>
+        <label>Произношение
+          <input type="text" value={f.pron} onChange={set('pron')} placeholder="саран" />
+        </label>
+        <label>Перевод на русский *
+          <input type="text" value={f.ru} onChange={set('ru')} placeholder="любовь" />
+        </label>
+        <label>Перевод на английский
+          <input type="text" value={f.en} onChange={set('en')} placeholder="love" />
+        </label>
+        <label>Пример
+          <input type="text" lang="ko" value={f.example} onChange={set('example')} placeholder="너를 사랑해" />
+        </label>
+        <label>Перевод примера
+          <input type="text" value={f.exampleRu} onChange={set('exampleRu')} placeholder="Я люблю тебя" />
+        </label>
+      </div>
+      <label>Заметка
+        <input type="text" value={f.note} onChange={set('note')} placeholder="грамматика, ассоциация…" />
+      </label>
+      <div className="row" style={{ marginTop: 12 }}>
+        <button className="btn" disabled={!ok} onClick={save}>{initial ? 'Сохранить' : 'Добавить'}</button>
+        <button className="btn sec" onClick={onDone}>Отмена</button>
+        {f.ko.trim() && <button className="btn sec" onClick={() => speak(f.ko)}>🔊</button>}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Список ---------- */
+
+function CardList({ cards, now, onEdit }) {
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('all');
+  const list = useMemo(() => {
+    const qq = query.trim().toLowerCase();
+    return cards
+      .filter((c) => filter === 'all' || (filter === 'new' ? c.srs.state === 'new' : filter === 'learning' ? c.srs.state !== 'new' && c.srs.state !== 'review' : c.srs.state === 'review'))
+      .filter((c) => !qq || [c.ko, c.ru, c.en, c.pron].some((x) => (x || '').toLowerCase().includes(qq)))
+      .sort((a, b) => b.created - a.created);
+  }, [cards, query, filter]);
+
+  return (
+    <div className="card" style={{ marginTop: 16 }}>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <h3 style={{ margin: 0 }}>Все слова ({cards.length})</h3>
+        <div className="row">
+          {[['all', 'все'], ['new', 'новые'], ['learning', 'изучаются'], ['review', 'на повторении']].map(([v, t]) => (
+            <button key={v} className={'chip' + (filter === v ? ' on' : '')} onClick={() => setFilter(v)}>{t}</button>
+          ))}
+          <input type="text" style={{ width: 180, marginTop: 0 }} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="🔍 поиск" />
+        </div>
+      </div>
+      <table style={{ marginTop: 10 }}>
+        <thead><tr><th>Слово</th><th>Перевод</th><th>Откуда</th><th>Статус</th><th></th></tr></thead>
+        <tbody>
+          {list.map((c) => (
+            <tr key={c.id}>
+              <td>
+                <b className="ko-word" style={{ cursor: 'pointer' }} onClick={() => speak(c.ko)} title="Послушать">{c.ko}</b>
+                {c.pron && <div className="muted">[{c.pron}]</div>}
+              </td>
+              <td>{c.ru}<div className="muted">{c.en}</div></td>
+              <td className="muted">{c.source === 'starter' ? 'набор' : c.source?.songTitle ? '🎵 ' + c.source.songTitle : 'вручную'}</td>
+              <td className="muted">{statusText(c.srs, now)}{c.srs.lapses > 0 && <div>забыто: {c.srs.lapses}</div>}</td>
+              <td className="actions">
+                <button className="btn sm sec" onClick={() => onEdit(c)}>✏️</button>
+                <button className="btn sm sec danger" onClick={() => confirm(`Удалить «${c.ko}»?`) && deleteCard(c.id)}>🗑</button>
+              </td>
+            </tr>
+          ))}
+          {list.length === 0 && <tr><td colSpan={5} className="muted">Ничего не найдено</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  );
+}
