@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useAiSettings, MODELS } from '../lib/aiSettings';
+import { useAiSettings, hasKey, modelLabel, PROVIDERS } from '../lib/aiSettings';
 import { saveLineProgress } from '../lib/storage';
 import { go } from '../router';
 
@@ -20,7 +20,7 @@ export default function AiPanel({ song, idx, ru, en, onSaveTranslation }) {
     setBusy(true);
     setError(null);
     try {
-      const { analyzeLine } = await import('../lib/ai');
+      const { analyzeLine } = await import('../lib/aiIndex');
       const context = song.lines.slice(Math.max(0, idx - 2), idx + 3).map((l) => l.ko);
       const result = await analyzeLine({ ko: line.ko, context, userRu: ru, userEn: en, songTitle: song.title });
       saveLineProgress(song.id, idx, { ai: result });
@@ -31,28 +31,27 @@ export default function AiPanel({ song, idx, ru, en, onSaveTranslation }) {
     }
   };
 
-  if (!settings.apiKey) {
-    return (
-      <div className="card inner ai-box">
-        <b>🤖 ИИ-разбор строки</b>
-        <div className="muted" style={{ margin: '6px 0 10px' }}>
-          Добавьте API-ключ Claude, и ИИ переведёт строку, разберёт каждое слово и проверит ваш перевод.
-        </div>
-        <button className="btn sm" onClick={() => go('/settings')}>Добавить ключ</button>
-      </div>
-    );
-  }
-
-  const modelName = MODELS.find((m) => m.id === settings.model)?.name || settings.model;
+  const keyOk = hasKey(settings);
+  const providerName = PROVIDERS[settings.provider].name;
 
   return (
     <div className="ai-box">
-      <div className="row" style={{ marginTop: 12 }}>
-        <button className="btn ai-btn" onClick={run} disabled={busy}>
-          {busy ? '⏳ Claude думает…' : ai ? (translationChanged ? '🤖 Проверить новый перевод' : '🔄 Разобрать заново') : (ru.trim() || en.trim()) ? '🤖 Разобрать и проверить мой перевод' : '🤖 Разобрать строку'}
-        </button>
-        <span className="muted">{modelName}</span>
-      </div>
+      {keyOk ? (
+        <div className="row" style={{ marginTop: 12 }}>
+          <button className="btn ai-btn" onClick={run} disabled={busy}>
+            {busy ? `⏳ ${providerName} думает…` : ai ? (translationChanged ? '🤖 Проверить новый перевод' : '🔄 Разобрать заново') : (ru.trim() || en.trim()) ? '🤖 Разобрать и проверить мой перевод' : '🤖 Разобрать строку'}
+          </button>
+          <span className="muted">{providerName} · {modelLabel(settings)}</span>
+        </div>
+      ) : (
+        <div className="card inner">
+          <b>🤖 ИИ-разбор строки</b>
+          <div className="muted" style={{ margin: '6px 0 10px' }}>
+            Добавьте API-ключ Claude, DeepSeek или Qwen, и ИИ переведёт строку, разберёт каждое слово и проверит ваш перевод.
+          </div>
+          <button className="btn sm" onClick={() => go('/settings')}>Добавить ключ</button>
+        </div>
+      )}
       {error && (
         <div className="bad" style={{ marginTop: 8, fontSize: 14 }}>
           ❌ {error.message}{' '}
@@ -104,7 +103,7 @@ export default function AiPanel({ song, idx, ru, en, onSaveTranslation }) {
               <ul>{ai.grammar_notes.map((g, i) => <li key={i}>{g}</li>)}</ul>
             </div>
           )}
-          <div className="muted" style={{ fontSize: 11 }}>Разбор: {ai.model} · ИИ может ошибаться</div>
+          <div className="muted" style={{ fontSize: 11 }}>Разбор: {ai.provider ? `${ai.provider} · ` : ''}{ai.model} · ИИ может ошибаться</div>
         </div>
       )}
     </div>

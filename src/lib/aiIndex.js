@@ -1,0 +1,25 @@
+// Единая точка входа для ИИ: выбирает провайдера из настроек.
+// SDK Claude подгружается только для Claude, модуль DeepSeek/Qwen — только для них.
+import { getAiSettings, PROVIDERS } from './aiSettings';
+
+export async function testKey() {
+  const p = getAiSettings().provider;
+  if (p === 'claude') return (await import('./ai.js')).testKey();
+  return (await import('./aiCompat.js')).testKey(p);
+}
+
+export async function analyzeLine(args) {
+  const s = getAiSettings();
+  const p = s.provider;
+  const result = p === 'claude'
+    ? await (await import('./ai.js')).analyzeLine(args)
+    : await (await import('./aiCompat.js')).analyzeLine(p, args);
+  return {
+    model: s.models[p],
+    ...result,
+    provider: PROVIDERS[p].name,
+    reviewedRu: args.userRu || '',
+    reviewedEn: args.userEn || '',
+    at: Date.now(),
+  };
+}
