@@ -1,0 +1,270 @@
+import { useEffect, useRef, useState } from 'react';
+import { useStore, saveLineProgress, songStats } from '../lib/storage';
+import { compareLine } from '../lib/compare';
+import { keysFor } from '../lib/hangul';
+import { fmtTime } from '../lib/lyrics';
+import SegmentPlayer from '../components/SegmentPlayer';
+import DiffView from '../components/DiffView';
+import { go } from '../router';
+
+const RATES = [1, 0.75, 0.5];
+
+export default function Dictation({ songId }) {
+  const s = useStore();
+  const song = s.songs.find((x) => x.id === songId) || (!songId && s.songs[0]);
+  if (!song) {
+    return (
+      <>
+        <h1>Диктант</h1>
+        <p className="sub">Сначала добавьте песню.</p>
+        <button className="btn" onClick={() => go('/songs')}>К моим песням</button>
+      </>
+    );
+  }
+  return <DictationInner key={song.id} song={song} />;
+}
+
+function firstUndone(song) {
+  const p = song.progress || {};
+  const i = song.lines.findIndex((_, k) => !p[k]?.solved && !p[k]?.revealed);
+  return i < 0 ? 0 : i;
+}
+
+function DictationInner({ song }) {
+  const [idx, setIdx] = useState(() => firstUndone(song));
+  const [input, setInput] = useState('');
+  const [result, setResult] = useState(null);
+  const [rate, setRate] = useState(1);
+  const [hints, setHints] = useState(0);
+  const [showRef, setShowRef] = useState(false);
+  const [ru, setRu] = useState('');
+  const [en, setEn] = useState('');
+  const playerRef = useRef(null);
+  const inputRef = useRef(null);
+  const interacted = useRef(false);
+
+  const line = song.lines[idx];
+  const prog = song.progress?.[idx] || {};
+  const finished = !!(prog.solved || prog.revealed);
+  const stats = songStats(song);
+  const allDone = stats.done === stats.total;
+
+  const play = (r = rate) => {
+    interacted.current = true;
+    playerRef.current?.play(idx, r);
+    inputRef.current?.focus();
+  };
+
+  useEffect(() => {
+    const p = song.progress?.[idx] || {};
+    setInput(p.solved || p.revealed ? line.ko : '');
+    setResult(p.solved || p.revealed ? compareLine(line.ko, line.ko) : null);
+    setHints(0);
+    setShowRef(false);
+    setRu(p.userRu || '');
+    setEn(p.userEn || '');
+    if (interacted.current) setTimeout(() => playerRef.current?.play(idx, rate), 150);
+    inputRef.current?.focus();
+  }, [idx]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); play(); }
+      // строка пройдена, поле заблокировано: Enter вне полей перевода — следующая строка
+      if (e.key === 'Enter' && finished && !e.target.closest?.('textarea, input, button')) { e.preventDefault(); next(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const check = () => {
+    interacted.current = true;
+    if (finished) return next();
+    if (!input.trim()) return play();
+    const r = compareLine(line.ko, input);
+    setResult(r);
+    saveLineProgress(song.id, idx, {
+      best: Math.max(prog.best ?? 0, r.accuracy),
+      attempts: (prog.attempts || 0) + 1,
+      ...(r.perfect ? { solved: true, hints } : {}),
+    });
+  };
+
+  const hint = () => {
+    const r = compareLine(line.ko, input);
+    const i = r.chars.findIndex((c) => c.status !== 'ok' && c.status !== 'skip');
+    setInput(i < 0 ? line.ko : r.chars.slice(0, i + 1).map((c) => c.ch).join(''));
+    setHints((h) => h + 1);
+    setResult(null);
+    inputRef.current?.focus();
+  };
+
+  const reveal = () => {
+    setInput(line.ko);
+    setResult(compareLine(line.ko, line.ko));
+    saveLineProgress(song.id, idx, { revealed: true, best: prog.best ?? 0, attempts: (prog.attempts || 0) + 1 });
+  };
+
+  const next = () => {
+    if (idx < song.lines.length - 1) setIdx(idx + 1);
+  };
+
+  const saveTranslation = () => saveLineProgress(song.id, idx, { userRu: ru, userEn: en });
+
+  const changeRate = (r) => {
+    setRate(r);
+    play(r);
+  };
+
+  return (
+    <>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <div>
+          <h1>{song.title}</h1>
+          <p className="sub">
+            Строка {idx + 1} из {song.lines.length} · пройдено {stats.done}
+            {stats.avg != null && ` · средняя точность ${Math.round(stats.avg * 100)}%`}
+          </p>
+        </div>
+        <button className="btn sec sm" onClick={() => go('/songs')}>← Все песни</button>
+      </div>
+
+      {allDone && (
+        <div className="note ok">
+          🎉 Песня пройдена! Средняя точность {Math.round((stats.avg ?? 0) * 100)}%. Можно пройти её заново
+          (кнопка «Сбросить прогресс» в списке песен) или добавить новую.
+        </div>
+      )}
+
+      <div className="grid dict-grid">
+        <div>
+          <SegmentPlayer ref={playerRef} song={song} />
+
+          <div className="timeline">
+            {song.lines.map((_, i) => {
+              const p = song.progress?.[i] || {};
+              const cls = i === idx ? 'cur' : p.solved ? 'done' : p.revealed ? 'shown' : '';
+              return (
+                <button key={i} className={cls} onClick={() => setIdx(i)} title={`Строка ${i + 1}`}>
+                  {i + 1}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="row">
+            <button className="btn" onClick={() => play()}>▶ Слушать строку</button>
+            {RATES.map((r) => (
+              <button key={r} className={'btn sec' + (rate === r ? ' on' : '')} onClick={() => changeRate(r)}>
+                {r === 1 ? '1x' : r === 0.75 ? '🐢 0.75x' : '🐌 0.5x'}
+              </button>
+            ))}
+            <span className="muted">Esc — повторить</span>
+          </div>
+
+          <div className="card" style={{ marginTop: 16 }}>
+            <h3>Шаг 1. Напишите хангылем, что слышите</h3>
+            <input
+              ref={inputRef}
+              className="big-input"
+              lang="ko"
+              value={input}
+              disabled={finished}
+              onChange={(e) => { setInput(e.target.value); }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); check(); }
+              }}
+              placeholder="переключите раскладку (Win + Пробел) и печатайте…"
+            />
+            <div className="row" style={{ marginTop: 10 }}>
+              {!finished ? (
+                <>
+                  <button className="btn" onClick={check}>Проверить (Enter)</button>
+                  <button className="btn sec" onClick={hint}>💡 Подсказать слог</button>
+                  <button className="btn sec" onClick={reveal}>👀 Показать ответ</button>
+                  {hints > 0 && <span className="muted">подсказок: {hints}</span>}
+                </>
+              ) : (
+                <>
+                  <span className={prog.solved ? 'ok-msg' : 'muted'}>
+                    {prog.solved ? '✅ Строка записана верно' : '👀 Ответ показан'}
+                    {prog.best != null && ` · лучшая точность ${Math.round(prog.best * 100)}%`}
+                  </span>
+                  {idx < song.lines.length - 1 && <button className="btn" onClick={next}>Следующая строка →</button>}
+                </>
+              )}
+            </div>
+            {result && !finished && (
+              <>
+                <div className="acc">Точность: <b>{Math.round(result.accuracy * 100)}%</b></div>
+                <DiffView result={result} />
+                <div className="muted">Исправьте ошибки и проверьте снова. Наведите на слог, чтобы увидеть свой вариант.</div>
+              </>
+            )}
+            {finished && (
+              <div className="keys-line">
+                <b>Как набрать:</b>{' '}
+                {line.ko.split(/\s+/).map((w, i) => (
+                  <span key={i} className="word-keys">
+                    {w} <span className="kbd-seq">{keysFor(w.replace(/[^가-힣]/g, '')).join(' ')}</span>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {finished && (
+            <div className="card" style={{ marginTop: 16 }}>
+              <h3>Шаг 2. Переведите строку</h3>
+              <div className="grid g2">
+                <div>
+                  <div className="muted">🇷🇺 Русский</div>
+                  <textarea rows={2} value={ru} onChange={(e) => setRu(e.target.value)} onBlur={saveTranslation} placeholder="ваш перевод…" />
+                </div>
+                <div>
+                  <div className="muted">🇬🇧 English</div>
+                  <textarea rows={2} value={en} onChange={(e) => setEn(e.target.value)} onBlur={saveTranslation} placeholder="your translation…" />
+                </div>
+              </div>
+              <div className="row" style={{ marginTop: 10 }}>
+                <button className="btn sec" onClick={() => { saveTranslation(); setShowRef(true); }}>Сверить с эталоном</button>
+                <span className="tag v2">v2: перевод и разбор строки от ИИ</span>
+              </div>
+              {showRef && (
+                <div className="card inner">
+                  {line.ru || line.en ? (
+                    <>
+                      {line.ru && <div>🇷🇺 {line.ru}</div>}
+                      {line.en && <div>🇬🇧 {line.en}</div>}
+                    </>
+                  ) : (
+                    <div className="muted">
+                      Для этой строки эталона нет. Его можно добавить в тексте песни через «|»:
+                      <code> [0:12] 텍스트 | перевод | translation</code>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="card lyrics-card">
+          <h3>Текст песни</h3>
+          <div className="muted" style={{ marginBottom: 8 }}>Непройденные строки скрыты</div>
+          {song.lines.map((l, i) => {
+            const p = song.progress?.[i] || {};
+            const open = p.solved || p.revealed;
+            return (
+              <div key={i} className={'lyric' + (i === idx ? ' active' : '') + (open ? '' : ' hidden')} onClick={() => setIdx(i)}>
+                <span className="t">{song.source === 'youtube' ? fmtTime(l.start) : i + 1}</span>
+                <span className="k">{open ? l.ko : i === idx ? '▶ ? ? ?' : l.ko.replace(/[^\s]/g, '•')}</span>
+                {p.solved && <span className="ok-dot">✓</span>}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </>
+  );
+}

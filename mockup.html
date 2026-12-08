@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hangul Ear — макет</title>
+<style>
+  :root{
+    --bg:#0f1117; --panel:#171a23; --panel2:#1f2330; --line:#2a2f3e;
+    --text:#e8eaf0; --muted:#8b91a3; --accent:#ff5c8a; --accent2:#6c8cff;
+    --ok:#3ccf8e; --bad:#ff6b6b; --warn:#ffc35c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh}
+  aside{width:230px;background:var(--panel);border-right:1px solid var(--line);padding:20px 14px;flex-shrink:0}
+  .logo{font-size:20px;font-weight:700;margin:0 8px 24px}
+  .logo span{color:var(--accent)}
+  nav button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:var(--muted);
+    padding:10px 12px;border-radius:8px;font-size:14px;cursor:pointer;text-align:left;margin-bottom:2px}
+  nav button:hover{background:var(--panel2);color:var(--text)}
+  nav button.active{background:var(--panel2);color:var(--text);box-shadow:inset 3px 0 0 var(--accent)}
+  nav .sep{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#5c6275;margin:18px 12px 6px}
+  main{flex:1;padding:28px 36px;max-width:1100px}
+  h1{font-size:24px;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 24px;font-size:14px}
+  .screen{display:none}.screen.active{display:block}
+  .grid{display:grid;gap:16px}
+  .g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:1fr 1fr}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+  .card h3{margin:0 0 10px;font-size:15px}
+  .big{font-size:30px;font-weight:700}
+  .muted{color:var(--muted);font-size:13px}
+  .bar{height:8px;background:var(--panel2);border-radius:4px;overflow:hidden;margin-top:8px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .btn{background:var(--accent);color:#fff;border:0;padding:10px 16px;border-radius:8px;font-size:14px;cursor:pointer;font-weight:600}
+  .btn.sec{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  .btn.sm{padding:6px 10px;font-size:12px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .tag{display:inline-block;font-size:11px;padding:3px 8px;border-radius:20px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+  .tag.mvp{color:var(--ok);border-color:#24553f}.tag.v2{color:var(--accent2);border-color:#2f3f7a}.tag.v3{color:var(--warn);border-color:#6b5320}
+  input[type=text],textarea{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    padding:12px 14px;border-radius:8px;font-size:18px;font-family:inherit}
+  input:focus,textarea:focus{outline:2px solid var(--accent2);border-color:transparent}
+  .note{border-left:3px solid var(--warn);background:#2a2416;padding:10px 14px;border-radius:6px;font-size:13px;color:#e9d7a8;margin-top:16px}
+
+  /* Хангыль */
+  .letters{display:grid;grid-template-columns:repeat(10,1fr);gap:8px}
+  .letter{background:var(--panel2);border:1px solid var(--line);border-radius:8px;text-align:center;padding:10px 0;cursor:pointer}
+  .letter b{display:block;font-size:24px}.letter small{color:var(--muted);font-size:11px}
+  .letter.learned{border-color:#24553f}.letter.learned b{color:var(--ok)}
+  .letter kbd,.kbd-hint kbd{display:inline-block;margin-top:4px;font-family:Consolas,monospace;font-size:11px;padding:1px 6px;border-radius:4px;
+    background:#0b0d13;border:1px solid var(--line);border-bottom-width:2px;color:var(--text)}
+  .letter:hover,.letter.hl{outline:2px solid var(--accent2)}
+
+  /* Клавиатура */
+  .kb{display:flex;flex-direction:column;gap:6px;align-items:center;margin-top:6px;user-select:none}
+  .kb-row{display:flex;gap:6px}
+  .key{width:54px;height:58px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);border-bottom:3px solid #0b0d13;
+    position:relative;display:flex;align-items:center;justify-content:center;transition:transform .08s,background .15s}
+  .key .lat{position:absolute;top:4px;left:6px;font-size:11px;color:var(--muted);font-family:Consolas,monospace}
+  .key .sh{position:absolute;top:4px;right:6px;font-size:11px;color:var(--warn)}
+  .key .ko{font-size:22px;font-weight:700}
+  .key.cons .ko{color:#ff8fae}.key.vow .ko{color:#8fa8ff}
+  .key.empty .ko{color:#3a4052}
+  .key.hl{background:#2a3566;border-color:var(--accent2);transform:translateY(-2px)}
+  .key.press{background:#173d2c;border-color:var(--ok);transform:translateY(2px)}
+  .key.miss{background:#3d1a1d;border-color:var(--bad)}
+  .kb-legend{display:flex;gap:18px;justify-content:center;font-size:12px;color:var(--muted);margin-top:12px;flex-wrap:wrap}
+  .kb-legend b{font-weight:700}
+  .typer{text-align:center}
+  .typer .q{font-size:70px;font-weight:700;margin:6px 0}
+  .typer .stats{display:flex;gap:20px;justify-content:center;font-size:13px;color:var(--muted);margin-top:10px}
+  .quiz{text-align:center;padding:30px}
+  .quiz .q{font-size:80px;font-weight:700;margin:10px 0 20px}
+  .opts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:480px;margin:0 auto}
+  .opts button{background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:14px;border-radius:8px;font-size:16px;cursor:pointer}
+  .opts button.ok{background:#173d2c;border-color:var(--ok)}.opts button.bad{background:#3d1a1d;border-color:var(--bad)}
+
+  /* Диктант */
+  .player{aspect-ratio:16/9;background:linear-gradient(135deg,#2b1830,#14203d);border-radius:12px;display:flex;align-items:center;justify-content:center;
+    flex-direction:column;color:var(--muted);border:1px solid var(--line);position:relative}
+  .player .play{width:64px;height:64px;border-radius:50%;background:rgba(255,92,138,.9);display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;margin-bottom:10px}
+  .timeline{display:flex;gap:4px;margin:14px 0}
+  .timeline div{flex:1;height:26px;border-radius:4px;background:var(--panel2);font-size:11px;color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid var(--line)}
+  .timeline .done{background:#173d2c;color:var(--ok);border-color:#24553f}
+  .timeline .cur{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .diff{font-size:26px;letter-spacing:2px;margin:12px 0;min-height:40px}
+  .diff .c{color:var(--ok)}.diff .w{color:var(--bad);text-decoration:underline}.diff .m{color:var(--warn);opacity:.6}
+  .lyric{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .lyric:last-child{border:0}
+  .lyric .t{color:var(--muted);font-family:monospace;width:54px}
+  .lyric.hidden .k{filter:blur(5px)}
+
+  /* Карточки */
+  .flash{perspective:1000px;width:360px;height:220px;margin:10px auto 20px;cursor:pointer}
+  .flash-in{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+  .flash.flip .flash-in{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;backface-visibility:hidden;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:var(--panel);border:1px solid var(--line)}
+  .face.back{transform:rotateY(180deg);background:#1a2238}
+  .face .w{font-size:48px;font-weight:700}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+
+  /* Архитектура */
+  .arch{display:flex;gap:14px;align-items:stretch;flex-wrap:wrap}
+  .arch .box{flex:1;min-width:200px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .arch .box h4{margin:0 0 8px;font-size:14px}
+  .arch ul{margin:0;padding-left:18px;font-size:13px;color:var(--muted);line-height:1.7}
+  .arrow{display:flex;align-items:center;color:var(--muted);font-size:22px}
+  @media (max-width:1000px){
+    .dict-grid,.g2{grid-template-columns:1fr !important}
+    main{padding:20px}
+    .letters{grid-template-columns:repeat(6,1fr)}
+    .key{width:38px;height:46px}.key .ko{font-size:17px}.key .lat,.key .sh{font-size:9px;top:2px}
+    .kb-row{gap:4px}
+  }
+  @media (max-width:700px){
+    body{flex-direction:column} aside{width:100%} .g3{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<aside>
+  <div class="logo">한글 <span>Ear</span></div>
+  <nav>
+    <button data-s="home" class="active">🏠 Главная</button>
+    <div class="sep">Учёба</div>
+    <button data-s="hangul">ㄱ Алфавит</button>
+    <button data-s="cards">🃏 Карточки слов</button>
+    <button data-s="grammar">📘 Грамматика</button>
+    <div class="sep">Песни</div>
+    <button data-s="library">🎵 Мои песни</button>
+    <button data-s="dictation">🎧 Диктант</button>
+    <div class="sep">О проекте</div>
+    <button data-s="scope">📐 Масштаб и план</button>
+  </nav>
+</aside>
+
+<main>
+
+<!-- ГЛАВНАЯ -->
+<section class="screen active" id="home">
+  <h1>안녕하세요! 👋</h1>
+  <p class="sub">Сегодня: 15 карточек на повторение, 1 новая песня</p>
+  <div class="grid g3">
+    <div class="card"><div class="muted">Серия дней подряд</div><div class="big">🔥 12</div></div>
+    <div class="card"><div class="muted">Выучено слов</div><div class="big">248</div><div class="bar"><i style="width:31%"></i></div><div class="muted" style="margin-top:6px">цель TOPIK I — 800</div></div>
+    <div class="card"><div class="muted">Точность диктантов</div><div class="big">73%</div><div class="muted">+8% за неделю</div></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card">
+      <h3>Продолжить</h3>
+      <div class="lyric"><span>🃏 Повторение карточек</span><span class="muted">15 шт · ~5 мин</span></div>
+      <div class="lyric"><span>📘 Урок 7: частицы 을/를</span><span class="muted">~10 мин</span></div>
+      <div class="lyric"><span>🎧 Диктант: «Песня #3», строки 5–8</span><span class="muted">~8 мин</span></div>
+      <div style="margin-top:14px"><button class="btn" onclick="go('dictation')">Начать занятие</button></div>
+    </div>
+    <div class="card">
+      <h3>Путь обучения</h3>
+      <div class="lyric"><span>✅ 1. Хангыль</span><span class="tag mvp">пройдено</span></div>
+      <div class="lyric"><span>▶️ 2. Базовые слова и грамматика</span><span class="muted">42%</span></div>
+      <div class="lyric"><span>🔒 3. Диктанты по песням (уровень 1)</span><span class="muted">открыто частично</span></div>
+      <div class="lyric"><span>🔒 4. Перевод и разбор песен</span><span class="muted"></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- АЛФАВИТ -->
+<section class="screen" id="hangul">
+  <h1>Алфавит хангыль</h1>
+  <p class="sub">14 согласных + 10 гласных. Нажмите на букву, чтобы услышать (в макете звука нет)</p>
+  <div class="card">
+    <h3>Таблица букв <span class="muted">· зелёные выучены · <kbd style="font-family:Consolas;font-size:11px">R</kbd> = клавиша на клавиатуре</span></h3>
+    <div class="letters" id="letters"></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>Корейская раскладка (дубольсик) <span class="muted">· наведите на букву в таблице или на клавишу</span></h3>
+    <div class="kb" id="kb"></div>
+    <div class="kb-legend">
+      <span><b style="color:#ff8fae">ㄱ</b> согласные — левая рука</span>
+      <span><b style="color:#8fa8ff">ㅏ</b> гласные — правая рука</span>
+      <span><b style="color:var(--warn)">ㄲ</b> с зажатым Shift (двойные согласные)</span>
+    </div>
+    <div class="note" style="border-color:var(--accent2);background:#18203a;color:#c9d4ff">
+      <b>Как включить:</b> Параметры Windows → Время и язык → Язык и регион → Добавить язык → «Корейский».
+      Переключение языка: <b>Win + Пробел</b>. Внутри корейской раскладки переключение 한/A: <b>правый Alt</b>.<br>
+      <b>Как набирать слог:</b> буквы печатаются по порядку, а Windows сама собирает их в блок:
+      <kbd style="font-family:Consolas">Q</kbd> ㅂ + <kbd style="font-family:Consolas">L</kbd> ㅣ + <kbd style="font-family:Consolas">C</kbd> ㅊ = <b>빛</b>
+    </div>
+  </div>
+
+  <div class="card typer" style="margin-top:16px">
+    <h3 style="text-align:left">Тренажёр печати <span class="muted">· нажмите клавишу, которая печатает эту букву (раскладку переключать не нужно)</span></h3>
+    <div class="q" id="tLetter">ㄱ</div>
+    <div class="muted" id="tRes">Нажмите на эту карточку, затем на клавишу</div>
+    <div class="row" style="justify-content:center;margin-top:10px">
+      <label class="tag"><input type="checkbox" id="tShift"> + двойные (Shift)</label>
+      <label class="tag"><input type="checkbox" id="tHint" checked> подсвечивать клавишу после ошибки</label>
+    </div>
+    <div class="stats"><span>✅ <b id="tOk">0</b></span><span>❌ <b id="tBad">0</b></span><span>Серия: <b id="tStreak">0</b></span></div>
+  </div>
+  <div class="card quiz" style="margin-top:16px">
+    <div class="muted">Тренажёр: какой это звук?</div>
+    <div class="q" id="qLetter">ㅂ</div>
+    <div class="opts" id="opts"></div>
+    <div class="muted" style="margin-top:14px" id="qRes">&nbsp;</div>
+  </div>
+</section>
+
+<!-- КАРТОЧКИ -->
+<section class="screen" id="cards">
+  <h1>Карточки слов</h1>
+  <p class="sub">Интервальное повторение: слово вернётся тогда, когда вы начнёте его забывать</p>
+  <div class="card" style="text-align:center">
+    <div class="muted">Карточка 3 из 15 · из песни «Песня #3»</div>
+    <div class="flash" id="flash" onclick="this.classList.toggle('flip')">
+      <div class="flash-in">
+        <div class="face"><div class="w">별</div><div class="muted">нажмите, чтобы перевернуть</div></div>
+        <div class="face back"><div class="w" style="font-size:30px">звезда</div><div class="muted">star · [пёль]</div>
+          <div class="muted" style="margin-top:10px">오늘 밤 <b style="color:var(--accent)">별</b>이 빛나요</div></div>
+      </div>
+    </div>
+    <div class="row" style="justify-content:center">
+      <button class="btn sec">😵 Забыл<br><small class="muted">1 мин</small></button>
+      <button class="btn sec">🤔 Трудно<br><small class="muted">10 мин</small></button>
+      <button class="btn sec">🙂 Хорошо<br><small class="muted">1 день</small></button>
+      <button class="btn sec">😎 Легко<br><small class="muted">4 дня</small></button>
+    </div>
+  </div>
+</section>
+
+<!-- ГРАММАТИКА -->
+<section class="screen" id="grammar">
+  <h1>Грамматика</h1>
+  <p class="sub">Короткие уроки с примерами и упражнениями</p>
+  <div class="card">
+    <table>
+      <tr><th>#</th><th>Тема</th><th>Пример</th><th>Статус</th></tr>
+      <tr><td>1</td><td>Порядок слов (подлежащее, дополнение, сказуемое)</td><td>저는 사과를 먹어요</td><td><span class="tag mvp">✓</span></td></tr>
+      <tr><td>2</td><td>Частицы темы 은/는</td><td>저는 학생이에요</td><td><span class="tag mvp">✓</span></td></tr>
+      <tr><td>3</td><td>Частицы подлежащего 이/가</td><td>별이 빛나요</td><td><span class="tag mvp">✓</span></td></tr>
+      <tr><td>7</td><td>Частицы дополнения 을/를</td><td>노래를 들어요</td><td><span class="tag">в процессе</span></td></tr>
+      <tr><td>8</td><td>Вежливое окончание -아요/-어요</td><td>가요, 먹어요</td><td><span class="tag">🔒</span></td></tr>
+      <tr><td>9</td><td>Прошедшее время -았/었-</td><td>갔어요</td><td><span class="tag">🔒</span></td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- БИБЛИОТЕКА -->
+<section class="screen" id="library">
+  <h1>Мои песни</h1>
+  <p class="sub">Добавьте ссылку на YouTube, и сайт подготовит песню к диктанту</p>
+  <div class="card">
+    <h3>Добавить песню</h3>
+    <div class="row">
+      <input type="text" placeholder="https://www.youtube.com/watch?v=..." style="flex:1;font-size:15px">
+      <button class="btn">Добавить</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <span class="muted">Откуда взять текст:</span>
+      <label class="tag"><input type="radio" name="src" checked> субтитры YouTube</label>
+      <label class="tag"><input type="radio" name="src"> вставить вручную</label>
+      <label class="tag"><input type="radio" name="src"> распознать ИИ (Whisper) <span class="tag v3">v3</span></label>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <table>
+      <tr><th>Песня</th><th>Строк</th><th>Сложность</th><th>Пройдено</th><th></th></tr>
+      <tr><td>🎵 Песня #1 (медленная баллада)</td><td>24</td><td>⭐</td><td><div class="bar" style="width:120px"><i style="width:100%"></i></div></td><td><button class="btn sm sec">Повторить</button></td></tr>
+      <tr><td>🎵 Песня #2</td><td>32</td><td>⭐⭐</td><td><div class="bar" style="width:120px"><i style="width:60%"></i></div></td><td><button class="btn sm sec">Продолжить</button></td></tr>
+      <tr><td>🎵 Песня #3</td><td>40</td><td>⭐⭐</td><td><div class="bar" style="width:120px"><i style="width:15%"></i></div></td><td><button class="btn sm" onclick="go('dictation')">Диктант</button></td></tr>
+      <tr><td>🎵 Песня #4 (быстрый рэп)</td><td>56</td><td>⭐⭐⭐⭐</td><td><div class="bar" style="width:120px"><i style="width:0"></i></div></td><td><button class="btn sm sec">Начать</button></td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ДИКТАНТ -->
+<section class="screen" id="dictation">
+  <h1>Диктант: Песня #3</h1>
+  <p class="sub">Слушайте строку, пишите хангылем, потом переводите</p>
+  <div class="grid dict-grid" style="grid-template-columns:1.5fr 1fr">
+    <div>
+      <div class="player"><div class="play">▶</div>Здесь будет встроенный плеер YouTube<br><small>играет только текущую строку · 0:42 – 0:47</small></div>
+      <div class="timeline">
+        <div class="done">1</div><div class="done">2</div><div class="done">3</div><div class="done">4</div>
+        <div class="cur">5</div><div>6</div><div>7</div><div>8</div><div>9</div><div>10</div>
+      </div>
+      <div class="row">
+        <button class="btn sec">🔁 Повторить</button>
+        <button class="btn sec">🐢 0.75x</button>
+        <button class="btn sec">🐌 0.5x</button>
+        <button class="btn sec">💡 Подсказка (1 слог)</button>
+        <span class="muted">Пробел = повтор строки</span>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h3>Шаг 1. Напишите, что слышите</h3>
+        <input type="text" id="dictIn" placeholder="наберите хангылем…" value="오늘 밤 별이 빈나요">
+        <div class="row" style="margin-top:10px"><button class="btn" onclick="checkDict()">Проверить</button>
+        <span class="muted">Попробуйте исправить ошибку и проверить снова</span></div>
+        <div class="diff" id="diff"></div>
+        <div class="muted" id="diffNote"></div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h3>Шаг 2. Переведите строку</h3>
+        <div class="grid g2">
+          <div><div class="muted">🇷🇺 Русский</div><textarea rows="2" style="font-size:15px">Сегодня ночью звёзды светят</textarea></div>
+          <div><div class="muted">🇬🇧 English</div><textarea rows="2" style="font-size:15px">Tonight the stars shine</textarea></div>
+        </div>
+        <div class="row" style="margin-top:10px"><button class="btn">Сверить перевод</button><span class="tag v2">v2: оценка от ИИ</span></div>
+        <div class="card" style="margin-top:12px;background:var(--panel2)">
+          <div class="muted">Эталон: <b style="color:var(--text)">Сегодня ночью сияют звёзды</b> · <i>The stars are shining tonight</i></div>
+          <div class="muted" style="margin-top:8px">Разбор: 오늘 (сегодня) · 밤 (ночь) · 별<b>이</b> (звезда + частица подлежащего) · 빛나<b>요</b> (сиять + вежливое окончание)</div>
+          <div class="row" style="margin-top:8px"><button class="btn sm sec">+ добавить «빛나다» в карточки</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Текст песни</h3>
+      <div class="muted" style="margin-bottom:8px">Непройденные строки скрыты</div>
+      <div class="lyric"><span class="t">0:12</span><span class="k">너와 함께 걷고 싶어</span></div>
+      <div class="lyric"><span class="t">0:18</span><span class="k">작은 길을 따라서</span></div>
+      <div class="lyric"><span class="t">0:25</span><span class="k">바람이 불어와</span></div>
+      <div class="lyric"><span class="t">0:33</span><span class="k">마음이 따뜻해</span></div>
+      <div class="lyric" style="color:var(--accent)"><span class="t">0:42</span><span class="k">▶ ? ? ? ?</span></div>
+      <div class="lyric hidden"><span class="t">0:48</span><span class="k">우리 다시 만나요</span></div>
+      <div class="lyric hidden"><span class="t">0:55</span><span class="k">꿈속에서라도</span></div>
+      <div class="lyric hidden"><span class="t">1:02</span><span class="k">기억해 줄래요</span></div>
+      <div class="note">Текст выдуман для макета. В реальной версии он берётся из субтитров, вставляется вручную или распознаётся.</div>
+    </div>
+  </div>
+</section>
+
+<!-- МАСШТАБ -->
+<section class="screen" id="scope">
+  <h1>Масштаб проекта</h1>
+  <p class="sub">Что входит в каждую версию и сколько примерно займёт разработка</p>
+
+  <div class="grid g3">
+    <div class="card"><span class="tag mvp">MVP</span><div class="big" style="margin-top:8px">~1–2 нед.</div>
+      <div class="muted">Работает в браузере, без сервера, прогресс хранится локально</div></div>
+    <div class="card"><span class="tag v2">v2</span><div class="big" style="margin-top:8px">+2–3 нед.</div>
+      <div class="muted">Переводы и разбор через ИИ, карточки, грамматика</div></div>
+    <div class="card"><span class="tag v3">v3</span><div class="big" style="margin-top:8px">+3–4 нед.</div>
+      <div class="muted">Свой сервер: распознавание песен, аккаунт, синхронизация с телефоном</div></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <table>
+      <tr><th>Модуль</th><th>Что делает</th><th>Версия</th><th>Сложность</th></tr>
+      <tr><td>Оболочка сайта + PWA</td><td>Меню, экраны, установка на телефон</td><td><span class="tag mvp">MVP</span></td><td>⭐</td></tr>
+      <tr><td>Тренажёр хангыля</td><td>Таблица букв, озвучка, тесты</td><td><span class="tag mvp">MVP</span></td><td>⭐</td></tr>
+      <tr><td>Плеер YouTube по строкам</td><td>Проигрывание фрагмента, повтор, замедление</td><td><span class="tag mvp">MVP</span></td><td>⭐⭐</td></tr>
+      <tr><td>Импорт текста с таймкодами</td><td>Вставка вручную / файл субтитров .srt/.vtt</td><td><span class="tag mvp">MVP</span></td><td>⭐⭐</td></tr>
+      <tr><td>Проверка диктанта</td><td>Сравнение по буквам хангыля (ㅂ+ㅣ+ㅊ), подсветка ошибок</td><td><span class="tag mvp">MVP</span></td><td>⭐⭐</td></tr>
+      <tr><td>Карточки слов (SRS)</td><td>Интервальное повторение, слова из песен</td><td><span class="tag v2">v2</span></td><td>⭐⭐</td></tr>
+      <tr><td>Перевод + разбор ИИ</td><td>RU/EN эталон, оценка вашего перевода, грамматика строки</td><td><span class="tag v2">v2</span></td><td>⭐⭐</td></tr>
+      <tr><td>Уроки грамматики</td><td>Контент + упражнения (основная работа — наполнение)</td><td><span class="tag v2">v2</span></td><td>⭐⭐⭐</td></tr>
+      <tr><td>Автоматические субтитры</td><td>Подтягивать корейские субтитры YouTube</td><td><span class="tag v3">v3</span></td><td>⭐⭐⭐</td></tr>
+      <tr><td>Распознавание (Whisper + Demucs)</td><td>Отделить голос от музыки и расшифровать текст</td><td><span class="tag v3">v3</span></td><td>⭐⭐⭐⭐</td></tr>
+      <tr><td>Аккаунт и синхронизация</td><td>Прогресс на ПК и телефоне</td><td><span class="tag v3">v3</span></td><td>⭐⭐⭐</td></tr>
+    </table>
+  </div>
+
+  <h3 style="margin:24px 0 12px">Архитектура</h3>
+  <div class="arch">
+    <div class="box"><h4>🖥 Браузер (MVP)</h4><ul><li>React/Svelte + Vite</li><li>YouTube IFrame API</li><li>IndexedDB — прогресс, карточки</li><li>Service Worker — офлайн</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="box"><h4>☁️ API (v2)</h4><ul><li>Переводы: Claude / Papago / DeepL</li><li>Разбор грамматики строки</li><li>Ключи API хранятся не в браузере</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="box"><h4>🐍 Сервер (v3)</h4><ul><li>Python + FastAPI</li><li>Demucs — отделение вокала</li><li>Whisper — распознавание</li><li>БД пользователей</li></ul></div>
+  </div>
+
+  <div class="note">Видео не скачивается, а встраивается официальным плеером YouTube: так вы не нарушаете правила YouTube. Тексты песен используются только для вашего личного обучения и не публикуются.</div>
+</section>
+
+</main>
+
+<script>
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.s===id));
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.s));
+
+// Алфавит
+const L=[['ㄱ','г/к'],['ㄴ','н'],['ㄷ','д/т'],['ㄹ','р/л'],['ㅁ','м'],['ㅂ','б/п'],['ㅅ','с'],['ㅇ','—/н'],['ㅈ','дж'],['ㅊ','ч'],
+         ['ㅋ','кх'],['ㅌ','тх'],['ㅍ','пх'],['ㅎ','х'],['ㅏ','а'],['ㅑ','я'],['ㅓ','о'],['ㅕ','ё'],['ㅗ','о'],['ㅛ','ё'],
+         ['ㅜ','у'],['ㅠ','ю'],['ㅡ','ы'],['ㅣ','и']];
+// Раскладка дубольсик: латинская клавиша -> [буква, буква с Shift]
+const KB=[
+  [['Q','ㅂ','ㅃ'],['W','ㅈ','ㅉ'],['E','ㄷ','ㄸ'],['R','ㄱ','ㄲ'],['T','ㅅ','ㅆ'],['Y','ㅛ'],['U','ㅕ'],['I','ㅑ'],['O','ㅐ','ㅒ'],['P','ㅔ','ㅖ']],
+  [['A','ㅁ'],['S','ㄴ'],['D','ㅇ'],['F','ㄹ'],['G','ㅎ'],['H','ㅗ'],['J','ㅓ'],['K','ㅏ'],['L','ㅣ']],
+  [['Z','ㅋ'],['X','ㅌ'],['C','ㅊ'],['V','ㅍ'],['B','ㅠ'],['N','ㅜ'],['M','ㅡ']]
+];
+const KEY_OF={},SHIFT_OF={};
+KB.flat().forEach(([k,a,s])=>{KEY_OF[a]=k; if(s) SHIFT_OF[s]=k;});
+const VOW='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅛㅜㅠㅡㅣ';
+document.getElementById('kb').innerHTML=KB.map((row,ri)=>
+  `<div class="kb-row" style="margin-left:${ri*22}px">`+row.map(([k,a,s])=>
+    `<div class="key ${VOW.includes(a)?'vow':'cons'}" data-k="${k}" data-ko="${a}" title="${k} → ${a}${s?' · Shift+'+k+' → '+s:''}">
+       <span class="lat">${k}</span>${s?`<span class="sh">${s}</span>`:''}<span class="ko">${a}</span></div>`).join('')+`</div>`).join('');
+function hlKey(k,on){document.querySelectorAll(`.key[data-k="${k}"]`).forEach(e=>e.classList.toggle('hl',on));}
+
+document.getElementById('letters').innerHTML=L.map((x,i)=>
+  `<div class="letter ${i<16?'learned':''}" data-ko="${x[0]}"><b>${x[0]}</b><small>${x[1]}</small><br><kbd>${KEY_OF[x[0]]}</kbd></div>`).join('');
+// связь таблица <-> клавиатура при наведении
+document.querySelectorAll('.letter').forEach(el=>{
+  const k=KEY_OF[el.dataset.ko];
+  el.onmouseenter=()=>hlKey(k,true); el.onmouseleave=()=>hlKey(k,false);
+});
+document.querySelectorAll('.key').forEach(el=>{
+  const lt=()=>document.querySelector(`.letter[data-ko="${el.dataset.ko}"]`);
+  el.onmouseenter=()=>{el.classList.add('hl');lt()?.classList.add('hl');};
+  el.onmouseleave=()=>{el.classList.remove('hl');lt()?.classList.remove('hl');};
+});
+
+// Тренажёр печати: используем e.code (KeyR и т.п.), поэтому работает при любой включённой раскладке
+const T={cur:null,shift:false,ok:0,bad:0,streak:0};
+function newT(){
+  const pool=Object.keys(KEY_OF).map(c=>[c,KEY_OF[c],false]);
+  if(document.getElementById('tShift').checked) Object.keys(SHIFT_OF).forEach(c=>pool.push([c,SHIFT_OF[c],true]));
+  let n; do{n=pool[Math.floor(Math.random()*pool.length)];}while(T.cur&&n[0]===T.cur[0]&&pool.length>1);
+  T.cur=n; document.getElementById('tLetter').textContent=n[0];
+}
+function flash(k,cls){const el=document.querySelector(`.key[data-k="${k}"]`); if(!el) return;
+  el.classList.add(cls); setTimeout(()=>el.classList.remove(cls),cls==='miss'?250:180);}
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('hangul').classList.contains('active')) return;
+  if(!/^Key[A-Z]$/.test(e.code)||e.ctrlKey||e.altKey||e.metaKey) return;
+  e.preventDefault();
+  const k=e.code.slice(3), [ch,need,sh]=T.cur;
+  const res=document.getElementById('tRes');
+  if(k===need && e.shiftKey===sh){
+    T.ok++;T.streak++; flash(k,'press'); res.textContent=`Верно: ${sh?'Shift + ':''}${k} → ${ch}`; newT();
+  }else{
+    T.bad++;T.streak=0; flash(k,'miss');
+    res.textContent=`Нет. ${ch} = ${sh?'Shift + ':''}${need}`;
+    if(document.getElementById('tHint').checked){hlKey(need,true); setTimeout(()=>hlKey(need,false),900);}
+  }
+  tOk.textContent=T.ok; tBad.textContent=T.bad; tStreak.textContent=T.streak;
+});
+document.getElementById('tShift').onchange=newT;
+newT();
+function newQ(){
+  const a=L[Math.floor(Math.random()*L.length)];
+  const pool=[a[1]];
+  while(pool.length<4){const r=L[Math.floor(Math.random()*L.length)][1]; if(!pool.includes(r)) pool.push(r);}
+  pool.sort(()=>Math.random()-.5);
+  document.getElementById('qLetter').textContent=a[0];
+  const o=document.getElementById('opts');
+  o.innerHTML=pool.map(p=>`<button>${p}</button>`).join('');
+  o.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    const ok=b.textContent===a[1];
+    b.classList.add(ok?'ok':'bad');
+    document.getElementById('qRes').textContent=ok?'Верно! Следующая…':'Нет, правильно: '+a[1];
+    setTimeout(newQ,ok?700:1500);
+  });
+}
+newQ();
+
+// Диктант: сравнение по буквам (чамо)
+const TARGET='오늘 밤 별이 빛나요';
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',JUNG='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ',
+      JONG=['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+function jamo(ch){const c=ch.charCodeAt(0)-0xAC00; if(c<0||c>11171) return [ch];
+  return [CHO[Math.floor(c/588)],JUNG[Math.floor(c%588/28)],JONG[c%28]].filter(Boolean);}
+function checkDict(){
+  const inp=document.getElementById('dictIn').value.trim();
+  let html='',ok=0,near=0;
+  for(let i=0;i<TARGET.length;i++){
+    const t=TARGET[i],u=inp[i]||'';
+    if(t===' '){html+=' ';continue;}
+    if(t===u){html+=`<span class="c">${t}</span>`;ok++;}
+    else if(!u){html+=`<span class="m">${t}</span>`;}
+    else{const a=jamo(t),b=jamo(u),same=a.filter((x,k)=>x===b[k]).length;
+      if(same>=a.length-1) near++;
+      html+=`<span class="w" title="вы написали: ${u}">${t}</span>`;}
+  }
+  const total=TARGET.replace(/ /g,'').length;
+  document.getElementById('diff').innerHTML=html;
+  document.getElementById('diffNote').textContent=ok===total
+    ? '🎉 Идеально! Переходите к переводу.'
+    : `Верно ${ok} из ${total} слогов`+(near?` · ${near} почти верно (ошибка в одной букве, например ㄴ вместо ㅊ в «빛»)`:'')+'. Наведите курсор на красный слог, чтобы увидеть свой вариант.';
+}
+checkDict();
+</script>
+</body>
+</html>
