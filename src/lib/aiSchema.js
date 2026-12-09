@@ -69,6 +69,63 @@ export function buildPrompt({ ko, context = [], userRu = '', userEn = '', songTi
   ].filter(Boolean).join('\n\n');
 }
 
+/* ---------- Подбор слов по теме для карточек ---------- */
+
+export const WORDS_SYSTEM = `Ты — преподаватель корейского языка и составляешь карточки слов для русскоязычного ученика, \
+который учит корейский с нуля. Выбирай самые полезные и частотные слова темы, сначала простые. \
+Слова давай в словарной форме (глаголы и прилагательные на -다). Произношение пиши кириллицей по системе Концевича. \
+Пример — короткое простое предложение (3–6 слов) в вежливом стиле -아요/-어요, где слово используется естественно.`;
+
+export const WordListSchema = z.object({
+  words: z.array(z.object({
+    ko: z.string().describe('слово хангылем в словарной форме'),
+    pron: z.string().describe('произношение кириллицей (Концевич)'),
+    ru: z.string().describe('перевод на русский, 1–3 варианта через запятую'),
+    en: z.string().describe('перевод на английский'),
+    example: z.string().describe('короткий пример на корейском'),
+    example_ru: z.string().describe('перевод примера на русский'),
+  })),
+});
+
+export function wordsJsonSchema() {
+  const { $schema, ...schema } = z.toJSONSchema(WordListSchema);
+  return schema;
+}
+
+export const WORDS_EXAMPLE_JSON = JSON.stringify({
+  words: [
+    { ko: '사과', pron: 'сагва', ru: 'яблоко', en: 'apple', example: '사과를 먹어요', example_ru: 'Я ем яблоко' },
+  ],
+}, null, 1);
+
+export function buildWordsPrompt({ topic, count, exclude = [] }) {
+  return [
+    `Тема: ${topic}`,
+    `Подбери ${count} новых слов по этой теме.`,
+    exclude.length
+      ? `Ученик уже знает эти слова, их НЕ предлагай (и их формы тоже):\n${exclude.join(', ')}`
+      : '',
+  ].filter(Boolean).join('\n\n');
+}
+
+const HANGUL_RE = /[가-힯]/;
+
+/** Чистит список слов: убирает пустые, без хангыля и дубли */
+export function normalizeWords(raw, exclude = []) {
+  const list = Array.isArray(raw?.words) ? raw.words : Array.isArray(raw) ? raw : null;
+  if (!list) return null;
+  const seen = new Set(exclude.map((x) => x.trim()));
+  const out = [];
+  for (const w of list) {
+    const ko = String(w?.ko ?? '').trim();
+    if (!ko || !HANGUL_RE.test(ko) || seen.has(ko)) continue;
+    seen.add(ko);
+    const s = (v) => (v == null ? '' : String(v).trim());
+    out.push({ ko, pron: s(w.pron), ru: s(w.ru), en: s(w.en), example: s(w.example), exampleRu: s(w.example_ru ?? w.exampleRu) });
+  }
+  return out;
+}
+
 /** Мягко чинит мелкие отклонения (числа строкой, пропущенные поля) и проверяет структуру */
 export function normalizeAnalysis(raw) {
   if (!raw || typeof raw !== 'object') return null;

@@ -8,6 +8,13 @@ export async function testKey() {
   return (await import('./aiCompat.js')).testKey(p);
 }
 
+/** Новые слова по теме: {topic, count, exclude} → [{ko, pron, ru, en, example, exampleRu}] */
+export async function generateWords(args) {
+  const p = getAiSettings().provider;
+  if (p === 'claude') return (await import('./ai.js')).generateWords(args);
+  return (await import('./aiCompat.js')).generateWords(p, args);
+}
+
 export async function analyzeLine(args) {
   const s = getAiSettings();
   const p = s.provider;

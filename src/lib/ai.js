@@ -3,7 +3,9 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { getAiSettings, baseUrlFor, hasCustomBaseUrl } from './aiSettings';
-import { AiError, SYSTEM, AnalysisSchema, buildPrompt } from './aiSchema';
+import {
+  AiError, SYSTEM, AnalysisSchema, buildPrompt, WORDS_SYSTEM, WordListSchema, buildWordsPrompt, normalizeWords,
+} from './aiSchema';
 
 function client() {
   const apiKey = getAiSettings().keys.claude;
@@ -79,4 +81,31 @@ export async function analyzeLine(args) {
   if (res.stop_reason === 'max_tokens') throw new AiError('long', 'Ответ получился слишком длинным и оборвался. Попробуйте ещё раз.');
   if (!res.parsed_output) throw new AiError('parse', 'Не удалось прочитать ответ модели. Попробуйте ещё раз.');
   return res.parsed_output;
+}
+
+/** Подбор новых слов по теме для карточек */
+export async function generateWords(args) {
+  const model = getAiSettings().models.claude;
+  const params = {
+    model,
+    max_tokens: 8000,
+    system: WORDS_SYSTEM,
+    output_config: { effort: 'low', format: betaZodOutputFormat(WordListSchema) },
+    messages: [{ role: 'user', content: buildWordsPrompt(args) }],
+  };
+  if (model !== 'claude-haiku-5-5') {
+    params.betas = ['server-side-fallback-2026-07-01'];
+    params.fallbacks = 'default';
+  }
+  let res;
+  try {
+    res = await client().beta.messages.parse(params);
+  } catch (e) {
+    throw explain(e);
+  }
+  if (res.stop_reason === 'refusal') throw new AiError('refusal', 'Модель отказалась подбирать слова на эту тему. Попробуйте другую тему.');
+  if (res.stop_reason === 'max_tokens') throw new AiError('long', 'Ответ оборвался. Попросите меньше слов за раз.');
+  const words = normalizeWords(res.parsed_output, args.exclude);
+  if (!words) throw new AiError('parse', 'Не удалось прочитать ответ модели. Попробуйте ещё раз.');
+  return words;
 }

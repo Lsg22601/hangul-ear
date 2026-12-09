@@ -1,0 +1,200 @@
+// Слова по темам: готовые наборы порциями + подбор новых слов с ИИ на любую тему.
+import { useMemo, useState } from 'react';
+import { addCards, cardKey } from '../lib/storage';
+import { useAiSettings, hasKey, PROVIDERS } from '../lib/aiSettings';
+import { speak } from '../lib/tts';
+import { TOPICS } from '../data/topicDecks';
+
+const PORTION = 10;
+
+export default function TopicDecks({ cards, newPerDay }) {
+  const have = useMemo(() => new Set(cards.map((c) => cardKey(c.ko))), [cards]);
+  const [open, setOpen] = useState(null);
+  const [msg, setMsg] = useState('');
+  const [aiTopic, setAiTopic] = useState('');
+  const [aiFocus, setAiFocus] = useState(0);
+
+  const add = (topic, words) => {
+    const n = addCards(words);
+    setMsg(n
+      ? `${topic.icon} «${topic.name}»: добавлено слов: ${n}. Новые слова приходят в повторение по ${newPerDay} в день.`
+      : 'Эти слова уже есть в колоде.');
+  };
+
+  const openTopic = TOPICS.find((t) => t.id === open);
+
+  return (
+    <div className="card" style={{ marginTop: 16 }}>
+      <h3>📚 Слова по темам</h3>
+      <div className="muted">
+        Добавляйте темы порциями по {PORTION} слов. Когда тема закончится, ИИ подберёт ещё слов на эту или любую другую тему.
+      </div>
+
+      <div className="topic-grid">
+        {TOPICS.map((t) => {
+          const left = t.words.filter((w) => !have.has(cardKey(w.ko)));
+          const inDeck = t.words.length - left.length;
+          const portion = left.slice(0, PORTION);
+          return (
+            <div key={t.id} className={'topic' + (open === t.id ? ' on' : '') + (left.length === 0 ? ' full' : '')}>
+              <div className="topic-head" onClick={() => setOpen(open === t.id ? null : t.id)} title="Показать слова">
+                <span className="topic-icon">{t.icon}</span>
+                <div>
+                  <b>{t.name}</b>
+                  <div className="muted">в колоде {inDeck} из {t.words.length}</div>
+                </div>
+              </div>
+              <div className="bar"><i style={{ width: `${(inDeck / t.words.length) * 100}%` }} /></div>
+              <div className="row" style={{ gap: 6, marginTop: 8 }}>
+                {left.length > 0 ? (
+                  <>
+                    <button className="btn sm" onClick={() => add(t, portion)}>+ {portion.length} {portion.length === left.length ? '(все)' : ''}</button>
+                    {left.length > PORTION && <button className="btn sm sec" onClick={() => add(t, left)}>все {left.length}</button>}
+                  </>
+                ) : (
+                  <span className="ok-msg" style={{ fontSize: 13 }}>✓ все в колоде</span>
+                )}
+                <button className="btn sm sec" title="Подобрать ещё слова с ИИ" onClick={() => { setAiTopic(t.name); setAiFocus((x) => x + 1); }}>✨</button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {msg && <div className="ok-msg" style={{ marginTop: 10 }}>{msg}</div>}
+
+      {openTopic && (
+        <div className="topic-words">
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <b>{openTopic.icon} {openTopic.name}</b>
+            <button className="btn sec sm" onClick={() => setOpen(null)}>Скрыть</button>
+          </div>
+          <div className="word-chips">
+            {openTopic.words.map((w) => {
+              const inDeck = have.has(cardKey(w.ko));
+              return (
+                <div key={w.ko} className={'word-chip' + (inDeck ? ' in' : '')}>
+                  <span className="ko-word" onClick={() => speak(w.ko)} title="Послушать">{w.ko}</span>
+                  <span className="muted">{w.ru}</span>
+                  {inDeck ? <span className="ok-msg" title="Уже в колоде">✓</span>
+                    : <button className="btn sec xs" title="Добавить в карточки" onClick={() => add(openTopic, [w])}>+</button>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <AiWords key={aiFocus} cards={cards} initialTopic={aiTopic} autoFocus={aiFocus > 0} onAdded={(n, name) => setMsg(`✨ «${name}»: добавлено слов: ${n}. Новые слова приходят в повторение по ${newPerDay} в день.`)} />
+    </div>
+  );
+}
+
+/* ---------- Подбор слов с ИИ ---------- */
+
+function AiWords({ cards, initialTopic, autoFocus, onAdded }) {
+  const ai = useAiSettings();
+  const keyOk = hasKey(ai);
+  const [topic, setTopic] = useState(initialTopic || '');
+  const [count, setCount] = useState(10);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(null);
+  const [words, setWords] = useState(null);
+  const [picked, setPicked] = useState(new Set());
+
+  const run = async (more = false) => {
+    const name = topic.trim();
+    if (!name) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const builtIn = TOPICS.find((t) => t.name.toLowerCase() === name.toLowerCase());
+      const exclude = [...new Set([
+        ...(builtIn ? builtIn.words.map((w) => w.ko) : []),
+        ...[...cards].sort((a, b) => b.created - a.created).slice(0, 300).map((c) => c.ko),
+        ...(more && words ? words.map((w) => w.ko) : []),
+      ])];
+      const { generateWords } = await import('../lib/aiIndex');
+      const list = await generateWords({ topic: name, count, exclude });
+      const have = new Set(cards.map((c) => cardKey(c.ko)));
+      const fresh = list.filter((w) => !have.has(cardKey(w.ko)));
+      if (!fresh.length) setErr('ИИ не нашёл новых слов: все предложенные уже есть в колоде. Попробуйте ещё раз или уточните тему.');
+      setWords(fresh);
+      setPicked(new Set(fresh.map((w) => w.ko)));
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggle = (ko) => {
+    const n = new Set(picked);
+    n.has(ko) ? n.delete(ko) : n.add(ko);
+    setPicked(n);
+  };
+
+  const addPicked = () => {
+    const name = topic.trim();
+    const builtIn = TOPICS.find((t) => t.name.toLowerCase() === name.toLowerCase());
+    const items = words.filter((w) => picked.has(w.ko)).map((w) => ({
+      ...w, source: { topic: builtIn?.id || 'custom', topicName: builtIn?.name || name, ai: true },
+    }));
+    const n = addCards(items);
+    onAdded(n, name);
+    setWords(null);
+  };
+
+  return (
+    <div className="ai-words">
+      <b>✨ Ещё слова с ИИ</b>
+      <div className="muted" style={{ marginTop: 2 }}>
+        Любая тема: «кухня», «школа», «эмоции в K-pop», «в аэропорту»… ИИ подберёт слова, которых ещё нет в колоде.
+      </div>
+      {!keyOk ? (
+        <div className="muted" style={{ marginTop: 8 }}>
+          Нужен API-ключ ИИ-ассистента: добавьте его на странице <a href="#/settings">Настройки ИИ</a>.
+        </div>
+      ) : (
+        <>
+          <div className="row" style={{ marginTop: 8 }}>
+            <input type="text" list="topic-names" value={topic} autoFocus={autoFocus} onChange={(e) => setTopic(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && !busy && run()} placeholder="тема, например: кухня"
+              style={{ flex: 1, minWidth: 200, marginTop: 0 }} />
+            <datalist id="topic-names">{TOPICS.map((t) => <option key={t.id} value={t.name} />)}</datalist>
+            <select className="sel" value={count} onChange={(e) => setCount(Number(e.target.value))}>
+              {[5, 10, 15, 20].map((n) => <option key={n} value={n}>{n} слов</option>)}
+            </select>
+            <button className="btn ai-btn" disabled={busy || !topic.trim()} onClick={() => run()}>
+              {busy ? 'Подбираю…' : 'Подобрать'}
+            </button>
+          </div>
+          <div className="muted" style={{ marginTop: 4 }}>{PROVIDERS[ai.provider].name} · запрос стоит доли цента</div>
+        </>
+      )}
+      {err && <div className="bad" style={{ marginTop: 8, fontSize: 14 }}>{err}</div>}
+
+      {words && words.length > 0 && (
+        <div className="ai-word-list">
+          {words.map((w) => (
+            <label key={w.ko} className={'ai-word' + (picked.has(w.ko) ? ' on' : '')}>
+              <input type="checkbox" checked={picked.has(w.ko)} onChange={() => toggle(w.ko)} />
+              <div style={{ flex: 1 }}>
+                <span className="ko-word" onClick={(e) => { e.preventDefault(); speak(w.ko); }} title="Послушать">{w.ko}</span>
+                {w.pron && <span className="muted"> [{w.pron}]</span>} — {w.ru}
+                {w.en && <span className="muted"> · {w.en}</span>}
+                {w.example && <div className="muted">{w.example}{w.exampleRu ? ` — ${w.exampleRu}` : ''}</div>}
+              </div>
+            </label>
+          ))}
+          <div className="row" style={{ marginTop: 10 }}>
+            <button className="btn" disabled={!picked.size} onClick={addPicked}>Добавить выбранные ({picked.size})</button>
+            <button className="btn sec" disabled={busy} onClick={() => run(true)}>{busy ? 'Подбираю…' : '↻ Другие слова'}</button>
+            <button className="btn sec" onClick={() => setWords(null)}>Отмена</button>
+          </div>
+          <div className="muted" style={{ marginTop: 6 }}>ИИ иногда ошибается: если перевод выглядит странно, снимите галочку или поправьте карточку потом.</div>
+        </div>
+      )}
+    </div>
+  );
+}

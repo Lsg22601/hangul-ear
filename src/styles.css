@@ -215,6 +215,25 @@ table.words td { vertical-align: top; padding: 8px; }
 .review-done { text-align: center; padding: 40px 20px; }
 .review-done h2 { font-size: 20px; margin: 8px 0; }
 
+/* ---- слова по темам ---- */
+.topic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 12px; }
+.topic { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.topic.on { border-color: var(--accent2); }
+.topic.full { opacity: .75; }
+.topic-head { display: flex; gap: 10px; align-items: center; cursor: pointer; margin-bottom: 8px; }
+.topic-head b { font-size: 14px; }
+.topic-icon { font-size: 24px; }
+.topic-words { margin-top: 12px; background: var(--panel2); border: 1px solid var(--accent2); border-radius: 10px; padding: 12px; }
+.word-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.word-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 20px; padding: 4px 6px 4px 12px; font-size: 14px; background: var(--panel); }
+.word-chip.in { opacity: .6; padding-right: 12px; }
+.word-chip .ko-word { cursor: pointer; }
+.ai-words { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+.ai-word-list { margin-top: 12px; }
+.ai-word { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; margin-top: 6px; cursor: pointer; font-size: 14px; }
+.ai-word.on { border-color: var(--accent2); background: #18203a; }
+.ai-word .ko-word { font-size: 16px; font-weight: 600; cursor: pointer; }
+
 /* ---- мастер добавления песни ---- */
 .wiz-steps { display: flex; gap: 6px; font-size: 12px; }
 .wiz-steps span { padding: 4px 10px; border-radius: 20px; border: 1px solid var(--line); color: var(--muted); }

@@ -8,7 +8,7 @@ import { compareLine } from '../lib/compare';
 import { keysFor } from '../lib/hangul';
 import { speak } from '../lib/tts';
 import DiffView from '../components/DiffView';
-import { STARTER_DECK } from '../data/starterDeck';
+import TopicDecks from '../components/TopicDecks';
 import { go } from '../router';
 
 const GRADES = [
@@ -25,7 +25,6 @@ export default function Cards() {
   const [now, setNow] = useState(Date.now());
   const [reviewing, setReviewing] = useState(false);
   const [editing, setEditing] = useState(null); // null | 'new' | card
-  const [msg, setMsg] = useState('');
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 15000);
@@ -35,7 +34,6 @@ export default function Cards() {
   const newLeft = newLeftToday(s);
   const q = queueCounts(cards, newLeft, now);
   const today = todayCardStats(s);
-  const starterLeft = STARTER_DECK.filter((w) => !cards.some((c) => cardKey(c.ko) === cardKey(w.ko))).length;
 
   if (reviewing) return <Review onExit={() => { setReviewing(false); setNow(Date.now()); }} />;
 
@@ -92,19 +90,15 @@ export default function Cards() {
 
       {cards.length === 0 && (
         <div className="note info" style={{ marginTop: 16 }}>
-          Карточек пока нет. Добавьте <b>начальный набор</b> из {STARTER_DECK.length} частых слов, добавьте слово вручную
+          Карточек пока нет. Начните с темы <b>⭐ Самые частые</b> ниже, выберите любые другие темы, добавьте слово вручную
           или откройте <a href="#/dictation">диктант</a>: после ИИ-разбора строки слова добавляются одной кнопкой.
         </div>
       )}
 
+      <TopicDecks cards={cards} newPerDay={cfg.newPerDay} />
+
       <div className="row" style={{ marginTop: 16 }}>
-        {!editing && <button className="btn sec" onClick={() => setEditing('new')}>+ Добавить слово</button>}
-        {starterLeft > 0 && (
-          <button className="btn sec" onClick={() => { const n = addCards(STARTER_DECK); setMsg(`📦 Добавлено слов: ${n}. Новые слова будут появляться по ${cfg.newPerDay} в день.`); }}>
-            📦 Начальный набор ({starterLeft} {starterLeft === STARTER_DECK.length ? 'слов' : 'новых'})
-          </button>
-        )}
-        {msg && <span className="ok-msg">{msg}</span>}
+        {!editing && <button className="btn sec" onClick={() => setEditing('new')}>+ Добавить слово вручную</button>}
       </div>
 
       {editing && <CardForm key={editing === 'new' ? 'new' : editing.id} initial={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />}
@@ -366,6 +360,13 @@ function CardForm({ initial, onDone }) {
 
 /* ---------- Список ---------- */
 
+function sourceLabel(src) {
+  if (src === 'starter') return '⭐ самые частые';
+  if (src?.songTitle) return '🎵 ' + src.songTitle;
+  if (src?.topicName) return (src.ai ? '✨ ' : '📚 ') + src.topicName;
+  return 'вручную';
+}
+
 function CardList({ cards, now, onEdit }) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
@@ -398,7 +399,7 @@ function CardList({ cards, now, onEdit }) {
                 {c.pron && <div className="muted">[{c.pron}]</div>}
               </td>
               <td>{c.ru}<div className="muted">{c.en}</div></td>
-              <td className="muted">{c.source === 'starter' ? 'набор' : c.source?.songTitle ? '🎵 ' + c.source.songTitle : 'вручную'}</td>
+              <td className="muted">{sourceLabel(c.source)}</td>
               <td className="muted">{statusText(c.srs, now)}{c.srs.lapses > 0 && <div>забыто: {c.srs.lapses}</div>}</td>
               <td className="actions">
                 <button className="btn sm sec" onClick={() => onEdit(c)}>✏️</button>

@@ -1,6 +1,9 @@
 // DeepSeek и Qwen: оба дают API в формате «chat completions» и принимают запросы прямо из браузера.
 import { getAiSettings, PROVIDERS, baseUrlFor, hasCustomBaseUrl } from './aiSettings';
-import { AiError, SYSTEM, EXAMPLE_JSON, buildPrompt, analysisJsonSchema, normalizeAnalysis } from './aiSchema';
+import {
+  AiError, SYSTEM, EXAMPLE_JSON, buildPrompt, analysisJsonSchema, normalizeAnalysis,
+  WORDS_SYSTEM, WORDS_EXAMPLE_JSON, buildWordsPrompt, wordsJsonSchema, normalizeWords,
+} from './aiSchema';
 
 const baseUrl = (p) => baseUrlFor(p, getAiSettings());
 const custom = (p) => hasCustomBaseUrl(p, getAiSettings());
@@ -67,18 +70,42 @@ function extractJson(text) {
 }
 
 export async function analyzeLine(p, args) {
+  const parsed = await jsonRequest(p, {
+    system: `${SYSTEM}\n\nОтвечай только одним JSON-объектом без пояснений вокруг. Структура JSON — как в этом примере (значения замени своими, в words — все слова строки):\n${EXAMPLE_JSON}`,
+    user: buildPrompt(args),
+    schemaName: 'line_analysis',
+    schema: analysisJsonSchema(),
+    normalize: normalizeAnalysis,
+  });
+  return parsed;
+}
+
+/** Подбор новых слов по теме для карточек */
+export async function generateWords(p, args) {
+  const { value } = await jsonRequest(p, {
+    system: `${WORDS_SYSTEM}\n\nОтвечай только одним JSON-объектом без пояснений вокруг. Структура JSON — как в этом примере:\n${WORDS_EXAMPLE_JSON}`,
+    user: buildWordsPrompt(args),
+    schemaName: 'word_list',
+    schema: wordsJsonSchema(),
+    normalize: (raw) => {
+      const w = normalizeWords(raw, args.exclude);
+      return w ? { value: w } : null;
+    },
+  });
+  return value;
+}
+
+/** Запрос с ответом в JSON: строгая схема (Qwen) или JSON-режим (DeepSeek), с одним повтором */
+async function jsonRequest(p, { system, user, schemaName, schema, normalize }) {
   const model = getAiSettings().models[p];
   const messages = [
-    {
-      role: 'system',
-      content: `${SYSTEM}\n\nОтвечай только одним JSON-объектом без пояснений вокруг. Структура JSON — как в этом примере (значения замени своими, в words — все слова строки):\n${EXAMPLE_JSON}`,
-    },
-    { role: 'user', content: buildPrompt(args) },
+    { role: 'system', content: system },
+    { role: 'user', content: user },
   ];
   const body = { model, messages };
   // Qwen умеет строгую схему; DeepSeek — только «любой JSON-объект»
   body.response_format = p === 'qwen'
-    ? { type: 'json_schema', json_schema: { name: 'line_analysis', schema: analysisJsonSchema(), strict: true } }
+    ? { type: 'json_schema', json_schema: { name: schemaName, schema, strict: true } }
     : { type: 'json_object' };
 
   let lastProblem = null;
@@ -97,7 +124,7 @@ export async function analyzeLine(p, args) {
     const choice = data?.choices?.[0];
     if (choice?.finish_reason === 'length') throw new AiError('long', 'Ответ получился слишком длинным и оборвался. Попробуйте ещё раз.');
     if (choice?.finish_reason === 'content_filter') throw new AiError('refusal', 'Модель отказалась разбирать эту строку (сработал фильтр). Попробуйте другого провайдера.');
-    const parsed = normalizeAnalysis(extractJson(choice?.message?.content));
+    const parsed = normalize(extractJson(choice?.message?.content));
     if (parsed) return { ...parsed, model: data.model || model };
     // DeepSeek иногда возвращает пустой ответ в JSON-режиме — пробуем ещё раз
     lastProblem = choice?.message?.content?.trim() ? 'format' : 'empty';
