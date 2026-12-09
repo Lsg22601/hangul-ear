@@ -8,6 +8,7 @@ export function parseTime(s) {
 
 export function fmtTime(sec) {
   if (sec == null) return '—';
+  sec = Math.round(sec * 10) / 10;
   const m = Math.floor(sec / 60);
   const s = sec - m * 60;
   const whole = Math.floor(s);

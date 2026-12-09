@@ -215,6 +215,34 @@ table.words td { vertical-align: top; padding: 8px; }
 .review-done { text-align: center; padding: 40px 20px; }
 .review-done h2 { font-size: 20px; margin: 8px 0; }
 
+/* ---- мастер добавления песни ---- */
+.wiz-steps { display: flex; gap: 6px; font-size: 12px; }
+.wiz-steps span { padding: 4px 10px; border-radius: 20px; border: 1px solid var(--line); color: var(--muted); }
+.wiz-steps span.on { border-color: var(--accent); color: #fff; background: #3a1f2b; }
+.wiz-player { max-width: 560px; margin-top: 14px; }
+.tag.ok { color: var(--ok); border-color: #1f5a3a; }
+.results { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.result { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.result.best { border-color: #1f5a3a; }
+.lyrics-preview { white-space: pre-wrap; font-family: Consolas, monospace; font-size: 12px; color: var(--muted); margin: 10px 0 0; max-height: 260px; overflow: auto; }
+.sync-tools { margin-top: 14px; }
+.sync-list { margin-top: 12px; max-height: 440px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); }
+.sync-row { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+.sync-row:last-child { border-bottom: 0; }
+.sync-row .t { font-family: Consolas, monospace; font-size: 12px; color: var(--muted); width: 48px; flex-shrink: 0; }
+.sync-row.active { background: #2a1a22; }
+.sync-row.active .k-edit { color: var(--accent); }
+.sync-row.tapping { background: #18203a; box-shadow: inset 3px 0 0 var(--accent2); }
+.sync-row .nudge, .sync-row .row-actions { display: inline-flex; gap: 3px; flex-shrink: 0; }
+.k-edit { flex: 1; min-width: 120px; margin: 0 !important; background: transparent !important; border-color: transparent !important; font-size: 15px; padding: 5px 6px !important; }
+.k-edit:hover { border-color: var(--line) !important; }
+.btn.xs { padding: 3px 7px; font-size: 12px; min-width: 26px; }
+.tap-box { margin-top: 14px; text-align: center; background: var(--panel2); border: 1px solid var(--accent2); border-radius: 12px; padding: 16px; }
+.tap-prev, .tap-next { color: var(--muted); font-size: 15px; min-height: 22px; }
+.tap-cur { font-size: 26px; color: #fff; margin: 6px 0; font-weight: 600; }
+.btn.big { padding: 14px 22px; font-size: 16px; }
+.k-inline { color: var(--text); }
+
 @media (max-width: 1000px) {
   .dict-grid, .g2 { grid-template-columns: 1fr; }
   .lyrics-card { position: static; }

@@ -5,20 +5,24 @@ import {
 import { parseLyrics, serializeLyrics, fmtTime } from '../lib/lyrics';
 import { parseVideoId } from '../lib/youtube';
 import { go } from '../router';
+import SongWizard from '../components/SongWizard';
 
 export default function Songs() {
   const s = useStore();
-  const [editing, setEditing] = useState(null); // null | 'new' | song
+  // null | {mode: 'wizard' | 'form' | 'sync', song?}
+  const [editing, setEditing] = useState(null);
+  const done = () => setEditing(null);
 
   return (
     <>
       <h1>Мои песни</h1>
-      <p className="sub">Добавьте ссылку на YouTube и текст песни с таймкодами, и песня готова к диктанту.</p>
+      <p className="sub">Вставьте ссылку на клип: сайт сам найдёт текст с таймингами, останется проверить и сохранить.</p>
 
-      {editing ? (
-        <SongForm key={editing === 'new' ? 'new' : editing.id} initial={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />
-      ) : (
-        <button className="btn" onClick={() => setEditing('new')}>+ Добавить песню</button>
+      {!editing && <button className="btn" onClick={() => setEditing({ mode: 'wizard' })}>+ Добавить песню</button>}
+      {editing?.mode === 'wizard' && <SongWizard onDone={done} onAdvanced={() => setEditing({ mode: 'form' })} />}
+      {editing?.mode === 'sync' && <SongWizard key={editing.song.id} initial={editing.song} onDone={done} />}
+      {editing?.mode === 'form' && (
+        <SongForm key={editing.song?.id || 'new'} initial={editing.song || null} onDone={done} />
       )}
 
       <div className="card" style={{ marginTop: 16 }}>
@@ -43,7 +47,10 @@ export default function Songs() {
                     <td>{st.avg != null ? Math.round(st.avg * 100) + '%' : '—'}</td>
                     <td className="actions">
                       <button className="btn sm" onClick={() => go('/dictation/' + encodeURIComponent(song.id))}>Диктант</button>
-                      <button className="btn sm sec" onClick={() => setEditing(song)}>Изменить</button>
+                      {song.source === 'youtube' && (
+                        <button className="btn sm sec" onClick={() => setEditing({ mode: 'sync', song })}>⏱ Тайминги</button>
+                      )}
+                      <button className="btn sm sec" onClick={() => setEditing({ mode: 'form', song })}>Изменить текст</button>
                       <button className="btn sm sec" onClick={() => confirm('Сбросить прогресс по этой песне?') && resetSongProgress(song.id)}>Сбросить прогресс</button>
                       <button className="btn sm sec danger" onClick={() => confirm(`Удалить «${song.title}»?`) && deleteSong(song.id)}>Удалить</button>
                     </td>
@@ -104,7 +111,7 @@ function SongForm({ initial, onDone }) {
 
   return (
     <div className="card form">
-      <h3>{initial ? 'Изменить песню' : 'Новая песня'}</h3>
+      <h3>{initial ? 'Изменить песню' : 'Новая песня · расширенный режим'}</h3>
       <label>Название
         <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Исполнитель — Песня" />
       </label>
