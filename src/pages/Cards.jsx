@@ -9,6 +9,7 @@ import { keysFor } from '../lib/hangul';
 import { speak } from '../lib/tts';
 import DiffView from '../components/DiffView';
 import TopicDecks from '../components/TopicDecks';
+import { useAiSettings, hasKey } from '../lib/aiSettings';
 import { go } from '../router';
 
 const GRADES = [
@@ -24,7 +25,7 @@ export default function Cards() {
   const cfg = s.cardSettings;
   const [now, setNow] = useState(Date.now());
   const [reviewing, setReviewing] = useState(false);
-  const [editing, setEditing] = useState(null); // null | 'new' | card
+  const [editing, setEditing] = useState(null); // null | card
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 15000);
@@ -95,15 +96,13 @@ export default function Cards() {
         </div>
       )}
 
+      <QuickAdd />
+
       <TopicDecks cards={cards} newPerDay={cfg.newPerDay} />
 
-      <div className="row" style={{ marginTop: 16 }}>
-        {!editing && <button className="btn sec" onClick={() => setEditing('new')}>+ Добавить слово вручную</button>}
-      </div>
+      {editing && <CardForm key={editing.id} initial={editing} onDone={() => setEditing(null)} />}
 
-      {editing && <CardForm key={editing === 'new' ? 'new' : editing.id} initial={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />}
-
-      {cards.length > 0 && <CardList cards={cards} now={now} onEdit={(c) => { setEditing(c); window.scrollTo({ top: 300, behavior: 'smooth' }); }} />}
+      {cards.length > 0 && <CardList cards={cards} now={now} onEdit={(c) => { setEditing(c); setTimeout(() => document.getElementById('card-edit')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); }} />}
     </>
   );
 }
@@ -303,7 +302,154 @@ function Review({ onExit }) {
   );
 }
 
-/* ---------- Добавление и редактирование ---------- */
+/* ---------- Быстрое добавление ---------- */
+
+const HANGUL = /[가-힯ㄱ-ㆎ]/;
+const EMPTY = { ko: '', ru: '', en: '', pron: '', example: '', exampleRu: '', note: '' };
+
+function QuickAdd() {
+  const s = useStore();
+  const ai = useAiSettings();
+  const keyOk = hasKey(ai);
+  const [text, setText] = useState('');
+  const [ru, setRu] = useState('');
+  const [found, setFound] = useState(null); // [{ko, ru, ...}] — варианты от ИИ
+  const [pick, setPick] = useState(0);
+  const [draft, setDraft] = useState(null); // редактируемая карточка из варианта
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(null);
+  const [added, setAdded] = useState('');
+  const [more, setMore] = useState(false);
+  const inputRef = useRef(null);
+
+  const inDeck = (ko) => s.cards.some((c) => cardKey(c.ko) === cardKey(ko));
+  const isKo = HANGUL.test(text);
+
+  const reset = () => {
+    setText(''); setRu(''); setFound(null); setDraft(null); setPick(0); setErr(null); setMore(false);
+    setTimeout(() => inputRef.current?.focus(), 0);
+  };
+
+  const lookup = async () => {
+    const t = text.trim();
+    if (!t) return;
+    setBusy(true); setErr(null); setAdded('');
+    try {
+      const { lookupWord } = await import('../lib/aiIndex');
+      const list = await lookupWord(t);
+      if (!list.length) throw new Error('ИИ не смог подобрать слово. Проверьте написание.');
+      setFound(list); setPick(0); setDraft({ ...EMPTY, ...list[0] });
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const choose = (i) => { setPick(i); setDraft({ ...EMPTY, ...found[i] }); };
+
+  const save = (card) => {
+    if (!card.ko.trim() || !(card.ru.trim() || card.en.trim())) return;
+    if (inDeck(card.ko)) { setErr(`«${card.ko}» уже есть в колоде.`); return; }
+    addCards([card]);
+    setAdded(`✅ Добавлено: ${card.ko} — ${card.ru || card.en}`);
+    reset();
+  };
+
+  // Без ИИ: корейское слово + перевод
+  const manual = { ...EMPTY, ko: text.trim(), ru: ru.trim() };
+  const manualOk = isKo && ru.trim() && !inDeck(text);
+
+  const submit = () => {
+    if (draft) return save(draft);
+    if (keyOk) return lookup();
+    if (manualOk) return save(manual);
+  };
+
+  const set = (k) => (e) => setDraft({ ...draft, [k]: e.target.value });
+
+  return (
+    <div className="card quick-add" style={{ marginTop: 16 }}>
+      <h3>➕ Добавить слово</h3>
+      <div className="row">
+        <input
+          ref={inputRef}
+          type="text"
+          className="qa-input"
+          value={text}
+          disabled={!!draft}
+          onChange={(e) => { setText(e.target.value); setErr(null); setAdded(''); }}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }}
+          placeholder={keyOk ? 'слово по-корейски или по-русски: 사랑, «любовь»' : 'слово по-корейски, например 사랑'}
+        />
+        {!keyOk && (
+          <input type="text" className="qa-input" style={{ maxWidth: 260 }} value={ru}
+            onChange={(e) => setRu(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } }}
+            placeholder="перевод" />
+        )}
+        {!draft && (keyOk
+          ? <button className="btn ai-btn" disabled={busy || !text.trim()} onClick={lookup}>{busy ? 'Ищу…' : '✨ Найти'}</button>
+          : <button className="btn" disabled={!manualOk} onClick={() => save(manual)}>Добавить</button>)}
+      </div>
+
+      {!draft && (
+        <div className="muted" style={{ marginTop: 6 }}>
+          {keyOk
+            ? 'Нажмите Enter: ИИ заполнит перевод, произношение и пример, вам останется проверить.'
+            : <>Впишите слово и перевод, затем Enter. С ключом ИИ хватит одного слова, остальное заполнится само (<a href="#/settings">Настройки ИИ</a>).</>}
+          {!keyOk && text.trim() && !isKo && <div className="warn">Без ИИ слово нужно вписать по-корейски.</div>}
+          {text.trim() && isKo && inDeck(text) && <div className="warn">Это слово уже есть в колоде.</div>}
+        </div>
+      )}
+
+      {draft && (
+        <div className="qa-result">
+          {found.length > 1 && (
+            <div className="row" style={{ gap: 6, marginBottom: 8 }}>
+              <span className="muted">Варианты:</span>
+              {found.map((w, i) => (
+                <button key={w.ko + i} className={'chip' + (i === pick ? ' on' : '')} onClick={() => choose(i)}>{w.ko} · {w.ru}</button>
+              ))}
+            </div>
+          )}
+          <div className="qa-card">
+            <div className="qa-main">
+              <span className="qa-ko" onClick={() => speak(draft.ko)} title="Послушать">{draft.ko}</span>
+              {draft.pron && <span className="muted">[{draft.pron}]</span>}
+              <button className="btn sec xs" onClick={() => speak(draft.ko)}>🔊</button>
+            </div>
+            <input type="text" className="qa-ru" value={draft.ru} onChange={set('ru')} placeholder="перевод" autoFocus
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); save(draft); } else if (e.key === 'Escape') reset(); }} />
+            {draft.en && <div className="muted">{draft.en}</div>}
+            {draft.example && <div className="muted" style={{ marginTop: 4 }}>{draft.example}{draft.exampleRu ? ` — ${draft.exampleRu}` : ''}</div>}
+            {more && (
+              <div className="grid g2 form" style={{ marginTop: 6 }}>
+                <label>По-корейски<input type="text" lang="ko" value={draft.ko} onChange={set('ko')} /></label>
+                <label>Произношение<input type="text" value={draft.pron} onChange={set('pron')} /></label>
+                <label>Английский<input type="text" value={draft.en} onChange={set('en')} /></label>
+                <label>Заметка<input type="text" value={draft.note} onChange={set('note')} /></label>
+                <label>Пример<input type="text" lang="ko" value={draft.example} onChange={set('example')} /></label>
+                <label>Перевод примера<input type="text" value={draft.exampleRu} onChange={set('exampleRu')} /></label>
+              </div>
+            )}
+          </div>
+          {inDeck(draft.ko) && <div className="warn" style={{ marginTop: 6, fontSize: 13 }}>«{draft.ko}» уже есть в колоде.</div>}
+          <div className="row" style={{ marginTop: 10 }}>
+            <button className="btn" disabled={inDeck(draft.ko) || !draft.ko.trim() || !(draft.ru.trim() || draft.en.trim())} onClick={() => save(draft)}>Добавить · Enter</button>
+            <button className="btn sec" onClick={reset}>Отмена</button>
+            {!more && <button className="btn sec sm" onClick={() => setMore(true)}>✏️ Поправить детали</button>}
+          </div>
+        </div>
+      )}
+
+      {err && <div className="bad" style={{ marginTop: 8, fontSize: 14 }}>{err}</div>}
+      {added && <div className="ok-msg" style={{ marginTop: 8 }}>{added}</div>}
+    </div>
+  );
+}
+
+/* ---------- Редактирование ---------- */
 
 function CardForm({ initial, onDone }) {
   const [f, setF] = useState({
@@ -323,7 +469,7 @@ function CardForm({ initial, onDone }) {
   };
 
   return (
-    <div className="card form" style={{ marginTop: 16 }}>
+    <div className="card form" id="card-edit" style={{ marginTop: 16 }}>
       <h3>{initial ? 'Изменить карточку' : 'Новая карточка'}</h3>
       <div className="grid g2">
         <label>Слово по-корейски *

@@ -98,7 +98,16 @@ export const WORDS_EXAMPLE_JSON = JSON.stringify({
   ],
 }, null, 1);
 
-export function buildWordsPrompt({ topic, count, exclude = [] }) {
+export function buildWordsPrompt({ topic, count, exclude = [], lookup = '' }) {
+  if (lookup) {
+    return [
+      `Ученик хочет добавить карточку для слова: «${lookup}».`,
+      'Если это корейское слово (или его форма) — дай его словарную форму и перевод.',
+      'Если это русское или английское слово — дай самый употребительный корейский перевод. ' +
+        'Если есть несколько равноценных вариантов (например, разные значения), дай до 3 вариантов, первым — самый частый.',
+      'Обычно в words один элемент.',
+    ].join('\n');
+  }
   return [
     `Тема: ${topic}`,
     `Подбери ${count} новых слов по этой теме.`,

@@ -15,6 +15,11 @@ export async function generateWords(args) {
   return (await import('./aiCompat.js')).generateWords(p, args);
 }
 
+/** Карточка по одному слову (корейскому, русскому или английскому): 1–3 варианта */
+export async function lookupWord(text) {
+  return generateWords({ lookup: text.trim(), count: 1, exclude: [] });
+}
+
 export async function analyzeLine(args) {
   const s = getAiSettings();
   const p = s.provider;

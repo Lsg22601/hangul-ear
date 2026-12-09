@@ -215,6 +215,14 @@ table.words td { vertical-align: top; padding: 8px; }
 .review-done { text-align: center; padding: 40px 20px; }
 .review-done h2 { font-size: 20px; margin: 8px 0; }
 
+/* ---- быстрое добавление слова ---- */
+.qa-input { flex: 1; min-width: 220px; margin-top: 0 !important; font-size: 16px; padding: 10px 12px; }
+.qa-result { margin-top: 12px; }
+.qa-card { background: var(--panel2); border: 1px solid var(--accent2); border-radius: 10px; padding: 12px 14px; }
+.qa-main { display: flex; align-items: center; gap: 10px; }
+.qa-ko { font-size: 26px; font-weight: 600; cursor: pointer; }
+.qa-ru { margin-top: 6px !important; font-size: 15px; max-width: 420px; }
+
 /* ---- слова по темам ---- */
 .topic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 12px; }
 .topic { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
