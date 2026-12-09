@@ -71,12 +71,63 @@ const defaults = {
   keys: { claude: '', deepseek: '', qwen: '' },
   models: { claude: 'claude-opus-5-5', deepseek: 'deepseek-flash', qwen: 'qwen3.7-plus' },
   qwenRegion: 'intl',
+  baseUrls: { claude: '', deepseek: '', qwen: '' }, // пусто = адрес провайдера по умолчанию
 };
+
+const QWEN_BASE = {
+  intl: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1', // Сингапур
+  cn: 'https://dashscope.aliyuncs.com/compatible-mode/v1', // Пекин
+};
+
+/** Официальный адрес API провайдера */
+export function defaultBaseUrl(pid, s = settings) {
+  if (pid === 'claude') return 'https://api.anthropic.com';
+  if (pid === 'deepseek') return 'https://api.deepseek.com';
+  return QWEN_BASE[s.qwenRegion] || QWEN_BASE.intl;
+}
+
+/** Адрес, куда реально уходят запросы: свой (если задан) или официальный */
+export function baseUrlFor(pid, s = settings) {
+  return s.baseUrls?.[pid] || defaultBaseUrl(pid, s);
+}
+
+export const hasCustomBaseUrl = (pid, s = settings) => !!s.baseUrls?.[pid];
+
+/**
+ * Приводит введённый адрес к виду без «/» в конце. Для Claude убирает «/v1»:
+ * SDK сам добавляет «/v1/messages». Возвращает {url} или {error}.
+ */
+export function normalizeBaseUrl(pid, raw) {
+  let v = (raw || '').trim();
+  if (!v) return { url: '' };
+  const bad = { error: 'Это не похоже на адрес. Пример: https://my-proxy.example.com/v1' };
+  if (/\s/.test(v)) return bad;
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(v)) v = 'https://' + v;
+  let u;
+  try { u = new URL(v); } catch { return bad; }
+  if (!/^https?:$/.test(u.protocol)) return { error: 'Адрес должен начинаться с https:// (или http:// для localhost).' };
+  const h = u.hostname;
+  if (!(h.includes('.') || h === 'localhost' || h.endsWith('.localhost') || h.startsWith('['))) return bad;
+  if (u.search || u.hash) return { error: 'Уберите из адреса часть после «?» или «#».' };
+  let url = (u.origin + u.pathname).replace(/\/+$/, '');
+  if (pid === 'claude') url = url.replace(/\/v1(\/messages)?$/i, '');
+  else url = url.replace(/\/chat\/completions$/i, '');
+  return { url };
+}
+
+/** Браузер не пустит https-сайт к http-адресу, кроме localhost */
+export function isBlockedHttp(url) {
+  try {
+    const u = new URL(url);
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname) || u.hostname.endsWith('.localhost');
+    return u.protocol === 'http:' && !local && location.protocol === 'https:';
+  } catch { return false; }
+}
 
 function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || '{}');
-    const s = { ...defaults, ...raw, keys: { ...defaults.keys, ...raw.keys }, models: { ...defaults.models, ...raw.models } };
+    const s = { ...defaults, ...raw, keys: { ...defaults.keys, ...raw.keys }, models: { ...defaults.models, ...raw.models }, baseUrls: { ...defaults.baseUrls, ...raw.baseUrls } };
     // перенос из первой версии, где был только ключ Claude
     if (raw.apiKey && !s.keys.claude) s.keys.claude = raw.apiKey;
     if (raw.model && !raw.models) s.models.claude = raw.model;
@@ -114,6 +165,9 @@ export function setKey(provider, key) {
 }
 export function setModel(provider, model) {
   persist({ ...settings, models: { ...settings.models, [provider]: model } });
+}
+export function setBaseUrl(provider, url) {
+  persist({ ...settings, baseUrls: { ...settings.baseUrls, [provider]: url } });
 }
 export function setQwenRegion(qwenRegion) {
   persist({ ...settings, qwenRegion });

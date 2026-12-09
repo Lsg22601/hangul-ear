@@ -1,7 +1,81 @@
 import { useEffect, useState } from 'react';
 import {
   useAiSettings, PROVIDERS, PROVIDER_IDS, setProvider, setKey, setModel, setQwenRegion, maskKey,
+  setBaseUrl, defaultBaseUrl, baseUrlFor, hasCustomBaseUrl, normalizeBaseUrl, isBlockedHttp,
 } from '../lib/aiSettings';
+
+function BaseUrlCard({ s, pid, p, onChange }) {
+  const saved = s.baseUrls[pid] || '';
+  const [draft, setDraft] = useState(saved);
+  const [msg, setMsg] = useState(null); // {ok, text}
+  useEffect(() => { setDraft(saved); setMsg(null); }, [pid]);
+
+  const def = defaultBaseUrl(pid, s);
+  const norm = normalizeBaseUrl(pid, draft);
+  const changed = (norm.url ?? draft.trim()) !== saved;
+
+  const save = () => {
+    if (norm.error) { setMsg({ ok: false, text: norm.error }); return; }
+    setBaseUrl(pid, norm.url);
+    setDraft(norm.url);
+    setMsg({ ok: true, text: norm.url ? `Сохранено. Запросы ${p.name} теперь идут на ${norm.url}` : 'Возвращён официальный адрес.' });
+    onChange();
+  };
+  const reset = () => {
+    setBaseUrl(pid, '');
+    setDraft('');
+    setMsg({ ok: true, text: 'Возвращён официальный адрес.' });
+    onChange();
+  };
+
+  return (
+    <div className="card" style={{ marginTop: 16 }}>
+      <h3>Адрес API (base URL) {p.name}</h3>
+      <div className="muted">
+        Обычно менять не нужно. Свой адрес нужен, если вы ходите к {p.name} через прокси, шлюз вроде OpenRouter или LiteLLM,
+        или если официальный адрес у вас не открывается.
+      </div>
+      <div style={{ marginTop: 8, fontSize: 14 }}>
+        Сейчас: <code>{baseUrlFor(pid, s)}</code>{' '}
+        {hasCustomBaseUrl(pid, s) ? <span className="warn">· свой адрес</span> : <span className="muted">· официальный</span>}
+      </div>
+      <div className="row" style={{ marginTop: 10 }}>
+        <input
+          type="text"
+          className="mono"
+          style={{ flex: 1, minWidth: 260, marginTop: 0 }}
+          value={draft}
+          onChange={(e) => { setDraft(e.target.value); setMsg(null); }}
+          onKeyDown={(e) => e.key === 'Enter' && changed && save()}
+          placeholder={def}
+          autoComplete="off"
+          spellCheck={false}
+        />
+        <button className="btn" onClick={save} disabled={!changed}>Сохранить</button>
+        {saved && <button className="btn sec" onClick={reset}>Сбросить</button>}
+      </div>
+      <div className="muted" style={{ marginTop: 6, fontSize: 13 }}>
+        {pid === 'claude'
+          ? <>Укажите адрес без «/v1» на конце, например <code>https://my-proxy.example.com</code>. Сайт сам добавит <code>/v1/messages</code>.</>
+          : <>Укажите адрес OpenAI-совместимого API, обычно с «/v1» на конце, например <code>https://my-proxy.example.com/v1</code>. Сайт сам добавит <code>/chat/completions</code>.</>}
+        {' '}Пустое поле означает официальный адрес.
+      </div>
+      {draft.trim() && norm.url && norm.url !== draft.trim() && !norm.error && (
+        <div className="muted" style={{ marginTop: 4, fontSize: 13 }}>Будет сохранено как <code>{norm.url}</code></div>
+      )}
+      {norm.url && isBlockedHttp(norm.url) && (
+        <div className="warn" style={{ fontSize: 13, marginTop: 6 }}>
+          Браузер не пустит сайт с https к адресу с http (кроме localhost). Используйте https-адрес.
+        </div>
+      )}
+      {msg && <div className={msg.ok ? 'ok-msg' : 'bad'} style={{ marginTop: 8, fontSize: 14 }}>{msg.ok ? '✅ ' : '❌ '}{msg.text}</div>}
+      <div className="muted" style={{ marginTop: 8, fontSize: 13 }}>
+        Ключ {p.name} будет отправляться на этот адрес, так что указывайте только сервер, которому доверяете.
+        Сервер должен разрешать запросы из браузера (CORS). Проверить адрес можно кнопкой «Проверить ключ» выше.
+      </div>
+    </div>
+  );
+}
 
 export default function Settings() {
   const s = useAiSettings();
@@ -120,9 +194,14 @@ export default function Settings() {
               </label>
             </div>
             <div className="muted" style={{ marginTop: 6 }}>Ключ работает только в регионе, где создан. Если брали ключ на alibabacloud.com, это Сингапур.</div>
+            {hasCustomBaseUrl('qwen', s) && (
+              <div className="warn" style={{ marginTop: 6, fontSize: 13 }}>Сейчас задан свой base URL, поэтому регион не используется.</div>
+            )}
           </div>
         )}
       </div>
+
+      <BaseUrlCard s={s} pid={pid} p={p} onChange={() => setStatus(null)} />
 
       <div className="card" style={{ marginTop: 16 }}>
         <h3>Модель {p.name}</h3>
@@ -172,7 +251,7 @@ export default function Settings() {
 
       <div className="note">
         <b>Безопасность и приватность.</b> Ключи хранятся только в этом браузере и отправляются только своему провайдеру
-        (сейчас: {p.server}). Они не попадают в резервную копию прогресса и на GitHub. Вместе с запросом провайдер получает
+        (сейчас: {hasCustomBaseUrl(pid, s) ? `${new URL(baseUrlFor(pid, s)).host}, свой адрес` : p.server}). Они не попадают в резервную копию прогресса и на GitHub. Вместе с запросом провайдер получает
         строку песни и ваш перевод{pid !== 'claude' ? '; учтите, что данные обрабатываются на серверах в Азии по правилам этого провайдера' : ''}.
         Не сохраняйте ключи на чужих компьютерах, а у провайдера по возможности задайте лимит расходов.
       </div>

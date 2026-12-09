@@ -1,15 +1,9 @@
 // DeepSeek и Qwen: оба дают API в формате «chat completions» и принимают запросы прямо из браузера.
-import { getAiSettings, PROVIDERS } from './aiSettings';
+import { getAiSettings, PROVIDERS, baseUrlFor, hasCustomBaseUrl } from './aiSettings';
 import { AiError, SYSTEM, EXAMPLE_JSON, buildPrompt, analysisJsonSchema, normalizeAnalysis } from './aiSchema';
 
-const QWEN_BASE = {
-  intl: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1', // Сингапур
-  cn: 'https://dashscope.aliyuncs.com/compatible-mode/v1', // Пекин
-};
-
-function baseUrl(p) {
-  return p === 'deepseek' ? 'https://api.deepseek.com' : QWEN_BASE[getAiSettings().qwenRegion] || QWEN_BASE.intl;
-}
+const baseUrl = (p) => baseUrlFor(p, getAiSettings());
+const custom = (p) => hasCustomBaseUrl(p, getAiSettings());
 
 function httpError(p, status, msg) {
   const name = PROVIDERS[p].name;
@@ -20,7 +14,9 @@ function httpError(p, status, msg) {
       : 'Ключ не подошёл. Проверьте, что скопировали его полностью и что он не удалён.');
   if (status === 402) return new AiError('billing', `На счёте ${name} закончились средства. Пополните баланс.`);
   if (status === 403) return new AiError('perm', `У ключа нет доступа к этой модели${p === 'qwen' ? ' (возможно, модель не активирована в Model Studio)' : ''}. Попробуйте другую модель.${detail}`);
-  if (status === 404) return new AiError('model', `Модель не найдена. Проверьте название модели в настройках.${detail}`);
+  if (status === 404) return new AiError('model', custom(p)
+    ? `Адрес или модель не найдены (404). Проверьте base URL в настройках (обычно он заканчивается на «/v1») и название модели.${detail}`
+    : `Модель не найдена. Проверьте название модели в настройках.${detail}`);
   if (status === 429) return new AiError('rate', `Слишком много запросов или исчерпана квота ${name}. Подождите минуту и попробуйте снова.${detail}`);
   if (status >= 500) return new AiError('server', `Сервис ${name} временно недоступен. Попробуйте через минуту.`);
   if (/model/i.test(msg || '') && /(not exist|not found|invalid|unsupported)/i.test(msg)) return new AiError('model', `Модель не найдена или не поддерживается.${detail}`);
@@ -40,7 +36,9 @@ async function call(p, path, { method = 'GET', body } = {}) {
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new AiError('net', `Нет связи с ${new URL(url).host}. Проверьте интернет.`);
+    throw new AiError('net', custom(p)
+      ? `Нет связи с ${new URL(url).host}. Проверьте интернет и base URL: сервер должен быть доступен и разрешать запросы из браузера (CORS).`
+      : `Нет связи с ${new URL(url).host}. Проверьте интернет.`);
   }
   const text = await res.text();
   let data = null;

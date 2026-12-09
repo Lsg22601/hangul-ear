@@ -2,21 +2,26 @@
 // Модуль подгружается только при первом обращении к Claude, чтобы не утяжелять сайт.
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
-import { getAiSettings } from './aiSettings';
+import { getAiSettings, baseUrlFor, hasCustomBaseUrl } from './aiSettings';
 import { AiError, SYSTEM, AnalysisSchema, buildPrompt } from './aiSchema';
 
 function client() {
   const apiKey = getAiSettings().keys.claude;
   if (!apiKey) throw new AiError('no-key', 'Сначала добавьте API-ключ Claude на странице «Настройки ИИ».');
   // Ключ хранится в браузере пользователя и отправляется только на api.anthropic.com
-  return new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
+  // или на свой адрес (прокси), если он задан в настройках
+  const opts = { apiKey, dangerouslyAllowBrowser: true };
+  if (hasCustomBaseUrl('claude', getAiSettings())) opts.baseURL = baseUrlFor('claude', getAiSettings());
+  return new Anthropic(opts);
 }
 
 function explain(err) {
   if (err instanceof AiError) return err;
   if (err instanceof Anthropic.AuthenticationError) return new AiError('auth', 'Ключ не подошёл. Проверьте, что скопировали его полностью, и что ключ не удалён в Claude Console.');
   if (err instanceof Anthropic.PermissionDeniedError) return new AiError('perm', 'У ключа нет доступа к этой модели. Попробуйте другую модель в настройках.');
-  if (err instanceof Anthropic.NotFoundError) return new AiError('model', 'Модель не найдена. Выберите другую модель в настройках.');
+  if (err instanceof Anthropic.NotFoundError) return new AiError('model', hasCustomBaseUrl('claude', getAiSettings())
+    ? 'Адрес или модель не найдены (404). Проверьте base URL в настройках (без «/v1» в конце) и название модели.'
+    : 'Модель не найдена. Выберите другую модель в настройках.');
   if (err instanceof Anthropic.RateLimitError) return new AiError('rate', 'Слишком много запросов подряд. Подождите минуту и попробуйте снова.');
   if (err instanceof Anthropic.PaymentRequiredError) return new AiError('billing', 'На счёте Claude Console закончились средства. Пополните баланс в разделе Billing.');
   if (err instanceof Anthropic.BadRequestError) {
@@ -26,7 +31,13 @@ function explain(err) {
   }
   if (err instanceof Anthropic.OverloadedError || err instanceof Anthropic.InternalServerError || err instanceof Anthropic.ServiceUnavailableError)
     return new AiError('server', 'Сервис Claude временно перегружен. Попробуйте через минуту.');
-  if (err instanceof Anthropic.APIConnectionError) return new AiError('net', 'Нет связи с api.anthropic.com. Проверьте интернет.');
+  if (err instanceof Anthropic.APIConnectionError) {
+    const s = getAiSettings();
+    const host = new URL(baseUrlFor('claude', s)).host;
+    return new AiError('net', hasCustomBaseUrl('claude', s)
+      ? `Нет связи с ${host}. Проверьте интернет и base URL: сервер должен быть доступен и разрешать запросы из браузера (CORS).`
+      : `Нет связи с ${host}. Проверьте интернет.`);
+  }
   if (err instanceof Anthropic.APIError) return new AiError('api', `Ошибка API (${err.status}): ${err.message}`);
   return new AiError('unknown', 'Неожиданная ошибка: ' + (err?.message || err));
 }
