@@ -47,7 +47,7 @@ export default function App() {
                 <button key={n[0]} className={page === n[0] ? 'active' : ''} onClick={() => go('/' + n[0])} title={n[2]}>
                   <span className="ico">{n[1]}</span>
                   <span className="label">{n[2]}</span>
-                  {n[0] === 'cards' && dueCards > 0 && <span className="badge">{dueCards}</span>}
+                  {n[0] === 'cards' && dueCards > 0 && <span className="badge">{dueCards > 99 ? '99+' : dueCards}</span>}
                 </button>
               ),
             )}
