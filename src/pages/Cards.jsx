@@ -9,6 +9,7 @@ import { keysFor } from '../lib/hangul';
 import { speak } from '../lib/tts';
 import DiffView from '../components/DiffView';
 import TopicDecks from '../components/TopicDecks';
+import Icon from '../components/Icon';
 import { useAiSettings, hasKey } from '../lib/aiSettings';
 import { go } from '../router';
 
@@ -65,14 +66,14 @@ export default function Cards() {
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <div className="row">
             <button className="btn" disabled={q.due === 0 && !q.upcoming} onClick={() => setReviewing(true)}>
-              {q.due > 0 ? `▶ Начать повторение (${q.due})` : q.upcoming ? '▶ Повторить изучаемые заранее' : 'На сегодня всё повторено'}
+              {(q.due > 0 || q.upcoming) && <Icon name="play" />}{q.due > 0 ? `Начать повторение (${q.due})` : q.upcoming ? 'Повторить изучаемые заранее' : 'На сегодня всё повторено'}
             </button>
             {q.due === 0 && q.upcoming && <span className="muted">следующая через {fmtInterval(q.upcoming - now)}</span>}
-            {q.due === 0 && !q.upcoming && cards.length > 0 && <span className="muted">🎉 Приходите завтра</span>}
+            {q.due === 0 && !q.upcoming && cards.length > 0 && <span className="muted"><Icon name="party" />Приходите завтра</span>}
           </div>
           <div className="row">
             <span className="muted">Режим:</span>
-            {[['recognize', '🇰🇷 → перевод'], ['type', 'перевод → ⌨️ 🇰🇷'], ['mix', 'вперемешку']].map(([v, t]) => (
+            {[['recognize', '한 → перевод'], ['type', 'перевод → 한'], ['mix', 'вперемешку']].map(([v, t]) => (
               <button key={v} className={'chip' + (cfg.mode === v ? ' on' : '')} onClick={() => setCardSettings({ mode: v })}>{t}</button>
             ))}
           </div>
@@ -84,14 +85,14 @@ export default function Cards() {
             </select>
           </label>
           <label className="chip">
-            <input type="checkbox" checked={cfg.autoplay} onChange={(e) => setCardSettings({ autoplay: e.target.checked })} /> 🔊 озвучивать слово
+            <input type="checkbox" checked={cfg.autoplay} onChange={(e) => setCardSettings({ autoplay: e.target.checked })} /> <Icon name="speaker" />озвучивать слово
           </label>
         </div>
       </div>
 
       {cards.length === 0 && (
         <div className="note info" style={{ marginTop: 16 }}>
-          Карточек пока нет. Начните с темы <b>⭐ Самые частые</b> ниже, выберите любые другие темы, добавьте слово вручную
+          Карточек пока нет. Начните с темы <b><Icon name="star" />Самые частые</b> ниже, выберите любые другие темы, добавьте слово вручную
           или откройте <a href="#/dictation">диктант</a>: после ИИ-разбора строки слова добавляются одной кнопкой.
         </div>
       )}
@@ -187,7 +188,7 @@ function Review({ onExit }) {
   if (!card) {
     return (
       <div className="card review-done">
-        <div className="big">🎉</div>
+        <div className="big"><Icon name="party" size={64} solo /></div>
         <h2>{done > 0 ? `Готово! Ответов за занятие: ${done}` : 'Сейчас повторять нечего'}</h2>
         {q.upcoming ? (
           <>
@@ -202,7 +203,7 @@ function Review({ onExit }) {
             <div className="muted">Новые повторения появятся завтра. Можно добавить новые слова из песен.</div>
             <div className="row" style={{ justifyContent: 'center', marginTop: 12 }}>
               <button className="btn" onClick={onExit}>К списку карточек</button>
-              <button className="btn sec" onClick={() => go('/dictation')}>🎧 К диктанту</button>
+              <button className="btn sec" onClick={() => go('/dictation')}><Icon name="headphones" />К диктанту</button>
             </div>
           </>
         )}
@@ -218,7 +219,7 @@ function Review({ onExit }) {
         <h1>Повторение</h1>
         <div className="row">
           <span className="muted">новых {q.newToday} · повторить {q.review} · изучаются {q.learning} · ответов {done}</span>
-          <button className="btn sec sm" onClick={onExit}>✕ Закончить</button>
+          <button className="btn sec sm" onClick={onExit}><Icon name="close" />Закончить</button>
         </div>
       </div>
 
@@ -232,7 +233,7 @@ function Review({ onExit }) {
         {mode === 'recognize' ? (
           <div className="fc-front">
             <div className="fc-ko">{card.ko}</div>
-            <button className="btn sec sm" onClick={() => speak(card.ko)}>🔊 Послушать (R)</button>
+            <button className="btn sec sm" onClick={() => speak(card.ko)}><Icon name="speaker" />Послушать (R)</button>
           </div>
         ) : (
           <div className="fc-front">
@@ -263,8 +264,8 @@ function Review({ onExit }) {
               {mode === 'type' && (
                 <>
                   {result && !result.perfect && <DiffView result={result} maxNotes={3} />}
-                  {result?.perfect && <div className="ok-msg">✅ Верно!</div>}
-                  <div className="fc-ko small">{card.ko} <button className="btn sec sm" onClick={() => speak(card.ko)}>🔊</button></div>
+                  {result?.perfect && <div className="ok-msg"><Icon name="ok" />Верно!</div>}
+                  <div className="fc-ko small">{card.ko} <button className="btn sec sm" onClick={() => speak(card.ko)}><Icon name="speaker" solo /></button></div>
                 </>
               )}
               {card.pron && <div className="muted">[{card.pron}]</div>}
@@ -274,10 +275,10 @@ function Review({ onExit }) {
                   {card.en && <div className="muted">{card.en}</div>}
                 </>
               )}
-              <div className="kbd-line">⌨️ <span className="kbd-seq">{keysFor(card.ko.replace(/[^가-힣]/g, '')).join(' ')}</span></div>
+              <div className="kbd-line"><Icon name="keyboard" /><span className="kbd-seq">{keysFor(card.ko.replace(/[^가-힣]/g, '')).join(' ')}</span></div>
               {card.example && (
                 <div className="fc-ex">
-                  <span className="ko-ex" onClick={() => speak(card.example)} title="Послушать">🔊 {card.example}</span>
+                  <span className="ko-ex" onClick={() => speak(card.example)} title="Послушать"><Icon name="speaker" />{card.example}</span>
                   {card.exampleRu && <div className="muted">{card.exampleRu}</div>}
                 </div>
               )}
@@ -352,7 +353,7 @@ function QuickAdd() {
     if (!card.ko.trim() || !(card.ru.trim() || card.en.trim())) return;
     if (inDeck(card.ko)) { setErr(`«${card.ko}» уже есть в колоде.`); return; }
     addCards([card]);
-    setAdded(`✅ Добавлено: ${card.ko} — ${card.ru || card.en}`);
+    setAdded(`Добавлено: ${card.ko} — ${card.ru || card.en}`);
     reset();
   };
 
@@ -370,7 +371,7 @@ function QuickAdd() {
 
   return (
     <div className="card quick-add" style={{ marginTop: 16 }}>
-      <h3>➕ Добавить слово</h3>
+      <h3><Icon name="plus" />Добавить слово</h3>
       <div className="row">
         <input
           ref={inputRef}
@@ -389,7 +390,7 @@ function QuickAdd() {
             placeholder="перевод" />
         )}
         {!draft && (keyOk
-          ? <button className="btn ai-btn" disabled={busy || !text.trim()} onClick={lookup}>{busy ? 'Ищу…' : '✨ Найти'}</button>
+          ? <button className="btn ai-btn" disabled={busy || !text.trim()} onClick={lookup}>{busy ? 'Ищу…' : <><Icon name="sparkles" />Найти</>}</button>
           : <button className="btn" disabled={!manualOk} onClick={() => save(manual)}>Добавить</button>)}
       </div>
 
@@ -417,7 +418,7 @@ function QuickAdd() {
             <div className="qa-main">
               <span className="qa-ko" onClick={() => speak(draft.ko)} title="Послушать">{draft.ko}</span>
               {draft.pron && <span className="muted">[{draft.pron}]</span>}
-              <button className="btn sec xs" onClick={() => speak(draft.ko)}>🔊</button>
+              <button className="btn sec xs" onClick={() => speak(draft.ko)}><Icon name="speaker" solo /></button>
             </div>
             <input type="text" className="qa-ru" value={draft.ru} onChange={set('ru')} placeholder="перевод" autoFocus
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); save(draft); } else if (e.key === 'Escape') reset(); }} />
@@ -438,13 +439,13 @@ function QuickAdd() {
           <div className="row" style={{ marginTop: 10 }}>
             <button className="btn" disabled={inDeck(draft.ko) || !draft.ko.trim() || !(draft.ru.trim() || draft.en.trim())} onClick={() => save(draft)}>Добавить · Enter</button>
             <button className="btn sec" onClick={reset}>Отмена</button>
-            {!more && <button className="btn sec sm" onClick={() => setMore(true)}>✏️ Поправить детали</button>}
+            {!more && <button className="btn sec sm" onClick={() => setMore(true)}><Icon name="pencil" />Поправить детали</button>}
           </div>
         </div>
       )}
 
       {err && <div className="bad" style={{ marginTop: 8, fontSize: 14 }}>{err}</div>}
-      {added && <div className="ok-msg" style={{ marginTop: 8 }}>{added}</div>}
+      {added && <div className="ok-msg" style={{ marginTop: 8 }}><Icon name="ok" />{added}</div>}
     </div>
   );
 }
@@ -498,7 +499,7 @@ function CardForm({ initial, onDone }) {
       <div className="row" style={{ marginTop: 12 }}>
         <button className="btn" disabled={!ok} onClick={save}>{initial ? 'Сохранить' : 'Добавить'}</button>
         <button className="btn sec" onClick={onDone}>Отмена</button>
-        {f.ko.trim() && <button className="btn sec" onClick={() => speak(f.ko)}>🔊</button>}
+        {f.ko.trim() && <button className="btn sec" onClick={() => speak(f.ko)}><Icon name="speaker" solo /></button>}
       </div>
     </div>
   );
@@ -507,9 +508,9 @@ function CardForm({ initial, onDone }) {
 /* ---------- Список ---------- */
 
 function sourceLabel(src) {
-  if (src === 'starter') return '⭐ самые частые';
-  if (src?.songTitle) return '🎵 ' + src.songTitle;
-  if (src?.topicName) return (src.ai ? '✨ ' : '📚 ') + src.topicName;
+  if (src === 'starter') return <><Icon name="star" />самые частые</>;
+  if (src?.songTitle) return <><Icon name="music" />{src.songTitle}</>;
+  if (src?.topicName) return <><Icon name={src.ai ? 'sparkles' : 'books'} />{src.topicName}</>;
   return 'вручную';
 }
 
@@ -532,7 +533,7 @@ function CardList({ cards, now, onEdit }) {
           {[['all', 'все'], ['new', 'новые'], ['learning', 'изучаются'], ['review', 'на повторении']].map(([v, t]) => (
             <button key={v} className={'chip' + (filter === v ? ' on' : '')} onClick={() => setFilter(v)}>{t}</button>
           ))}
-          <input type="text" style={{ width: 180, marginTop: 0 }} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="🔍 поиск" />
+          <input type="text" style={{ width: 180, marginTop: 0 }} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="поиск" />
         </div>
       </div>
       <table style={{ marginTop: 10 }}>
@@ -548,8 +549,8 @@ function CardList({ cards, now, onEdit }) {
               <td className="muted">{sourceLabel(c.source)}</td>
               <td className="muted">{statusText(c.srs, now)}{c.srs.lapses > 0 && <div>забыто: {c.srs.lapses}</div>}</td>
               <td className="actions">
-                <button className="btn sm sec" onClick={() => onEdit(c)}>✏️</button>
-                <button className="btn sm sec danger" onClick={() => confirm(`Удалить «${c.ko}»?`) && deleteCard(c.id)}>🗑</button>
+                <button className="btn sm sec" onClick={() => onEdit(c)}><Icon name="pencil" solo /></button>
+                <button className="btn sm sec danger" onClick={() => confirm(`Удалить «${c.ko}»?`) && deleteCard(c.id)}><Icon name="trash" solo /></button>
               </td>
             </tr>
           ))}

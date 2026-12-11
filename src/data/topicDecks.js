@@ -6,7 +6,7 @@ const W = (ko, pron, ru, en, example = '', exampleRu = '') => ({ ko, pron, ru, e
 
 const RAW = [
   {
-    id: 'food', icon: '🍚', name: 'Еда и напитки',
+    id: 'food', icon: 'bowl', name: 'Еда и напитки',
     words: [
       W('밥', 'пап', 'варёный рис; еда', 'rice; meal', '밥 먹었어요?', 'Ты поел?'),
       W('빵', 'ппан', 'хлеб', 'bread'),
@@ -33,7 +33,7 @@ const RAW = [
     ],
   },
   {
-    id: 'actions', icon: '🏃', name: 'Действия (глаголы)',
+    id: 'actions', icon: 'runner', name: 'Действия (глаголы)',
     words: [
       W('하다', 'хада', 'делать', 'to do'),
       W('자다', 'чада', 'спать', 'to sleep', '일찍 자요', 'Рано ложусь спать'),
@@ -63,7 +63,7 @@ const RAW = [
     ],
   },
   {
-    id: 'family', icon: '👨‍👩‍👧', name: 'Семья и люди',
+    id: 'family', icon: 'family', name: 'Семья и люди',
     words: [
       W('가족', 'каджок', 'семья', 'family'),
       W('엄마', 'омма', 'мама', 'mom', '엄마, 사랑해요', 'Мама, я тебя люблю'),
@@ -89,7 +89,7 @@ const RAW = [
     ],
   },
   {
-    id: 'body', icon: '🖐', name: 'Тело',
+    id: 'body', icon: 'hand', name: 'Тело',
     words: [
       W('몸', 'мом', 'тело', 'body'),
       W('머리', 'мори', 'голова; волосы', 'head; hair', '머리가 아파요', 'Болит голова'),
@@ -114,7 +114,7 @@ const RAW = [
     ],
   },
   {
-    id: 'colors', icon: '🎨', name: 'Цвета',
+    id: 'colors', icon: 'palette', name: 'Цвета',
     words: [
       W('색', 'сэк', 'цвет', 'color'),
       W('빨간색', 'ппальгансэк', 'красный цвет', 'red'),
@@ -138,7 +138,7 @@ const RAW = [
     ],
   },
   {
-    id: 'numbers', icon: '🔢', name: 'Числа',
+    id: 'numbers', icon: 'hash', name: 'Числа',
     words: [
       W('하나', 'хана', 'один (корейский счёт)', 'one (native)', '하나, 둘, 셋!', 'Раз, два, три!'),
       W('둘', 'туль', 'два (корейский счёт)', 'two (native)'),
@@ -163,7 +163,7 @@ const RAW = [
     ],
   },
   {
-    id: 'time', icon: '🕐', name: 'Время и дни',
+    id: 'time', icon: 'clock', name: 'Время и дни',
     words: [
       W('어제', 'одже', 'вчера', 'yesterday'),
       W('아침', 'ачхим', 'утро; завтрак', 'morning; breakfast', '좋은 아침이에요', 'Доброе утро'),
@@ -189,7 +189,7 @@ const RAW = [
     ],
   },
   {
-    id: 'places', icon: '🏙', name: 'Места',
+    id: 'places', icon: 'city', name: 'Места',
     words: [
       W('여기', 'ёги', 'здесь', 'here'),
       W('거기', 'коги', 'там', 'there'),
@@ -217,7 +217,7 @@ const RAW = [
     ],
   },
   {
-    id: 'feelings', icon: '💗', name: 'Чувства',
+    id: 'feelings', icon: 'heart', name: 'Чувства',
     words: [
       W('기분', 'кибун', 'настроение', 'mood'),
       W('기쁘다', 'киппыда', 'радостный', 'to be glad'),
@@ -242,7 +242,7 @@ const RAW = [
     ],
   },
   {
-    id: 'nature', icon: '🌦', name: 'Погода и природа',
+    id: 'nature', icon: 'weather', name: 'Погода и природа',
     words: [
       W('날씨', 'нальсси', 'погода', 'weather', '날씨가 좋아요', 'Хорошая погода'),
       W('비', 'пи', 'дождь', 'rain', '비가 와요', 'Идёт дождь'),
@@ -264,7 +264,7 @@ const RAW = [
     ],
   },
   {
-    id: 'things', icon: '🏠', name: 'Дом и вещи',
+    id: 'things', icon: 'sofa', name: 'Дом и вещи',
     words: [
       W('문', 'мун', 'дверь', 'door'),
       W('창문', 'чханмун', 'окно', 'window'),
@@ -289,7 +289,7 @@ const RAW = [
     ],
   },
   {
-    id: 'travel', icon: '✈️', name: 'Транспорт и поездки',
+    id: 'travel', icon: 'plane', name: 'Транспорт и поездки',
     words: [
       W('여행', 'ёхэн', 'путешествие', 'trip, travel', '여행을 가요', 'Еду в путешествие'),
       W('버스', 'посы', 'автобус', 'bus'),
@@ -314,7 +314,7 @@ const RAW = [
     ],
   },
   {
-    id: 'adjectives', icon: '✨', name: 'Описания (прилагательные)',
+    id: 'adjectives', icon: 'sparkles', name: 'Описания (прилагательные)',
     words: [
       W('크다', 'кхыда', 'большой', 'to be big'),
       W('작다', 'чакта', 'маленький', 'to be small'),
@@ -339,7 +339,7 @@ const RAW = [
     ],
   },
   {
-    id: 'phrases', icon: '💬', name: 'Вопросы и фразы',
+    id: 'phrases', icon: 'chat', name: 'Вопросы и фразы',
     words: [
       W('뭐', 'мво', 'что', 'what'),
       W('누구', 'нугу', 'кто', 'who'),
@@ -365,7 +365,7 @@ const RAW = [
     ],
   },
   {
-    id: 'songs', icon: '🎵', name: 'Слова из песен',
+    id: 'songs', icon: 'music', name: 'Слова из песен',
     words: [
       W('음악', 'ымак', 'музыка', 'music'),
       W('가사', 'каса', 'текст песни', 'lyrics'),
@@ -398,7 +398,7 @@ const RAW = [
 
 /** Темы: «самые частые» (начальный набор) + тематические наборы */
 export const TOPICS = [
-  { id: 'basic', icon: '⭐', name: 'Самые частые', words: STARTER_DECK },
+  { id: 'basic', icon: 'star', name: 'Самые частые', words: STARTER_DECK },
   ...RAW.map((t) => ({ ...t, words: t.words.map((w) => ({ ...w, source: { topic: t.id, topicName: t.name } })) })),
 ];
 

@@ -6,6 +6,7 @@ import { fmtTime } from '../lib/lyrics';
 import SegmentPlayer from '../components/SegmentPlayer';
 import DiffView from '../components/DiffView';
 import AiPanel from '../components/AiPanel';
+import Icon from '../components/Icon';
 import { go } from '../router';
 
 const RATES = [1, 0.75, 0.5];
@@ -143,14 +144,14 @@ function DictationInner({ song }) {
           </p>
         </div>
         <div className="row">
-          {!lyricsOpen && <button className="btn sec sm" onClick={() => toggleLyrics(true)}>📜 Показать текст песни</button>}
+          {!lyricsOpen && <button className="btn sec sm" onClick={() => toggleLyrics(true)}><Icon name="lyrics" />Показать текст песни</button>}
           <button className="btn sec sm" onClick={() => go('/songs')}>← Все песни</button>
         </div>
       </div>
 
       {allDone && (
         <div className="note ok">
-          🎉 Песня пройдена! Средняя точность {Math.round((stats.avg ?? 0) * 100)}%. Можно пройти её заново
+          <Icon name="party" />Песня пройдена! Средняя точность {Math.round((stats.avg ?? 0) * 100)}%. Можно пройти её заново
           (кнопка «Сбросить прогресс» в списке песен) или добавить новую.
         </div>
       )}
@@ -172,10 +173,10 @@ function DictationInner({ song }) {
           </div>
 
           <div className="row">
-            <button className="btn" onClick={() => play()}>▶ Слушать строку</button>
+            <button className="btn" onClick={() => play()}><Icon name="play" />Слушать строку</button>
             {RATES.map((r) => (
               <button key={r} className={'btn sec' + (rate === r ? ' on' : '')} onClick={() => changeRate(r)}>
-                {r === 1 ? '1x' : r === 0.75 ? '🐢 0.75x' : '🐌 0.5x'}
+                {r === 1 ? '1x' : r === 0.75 ? <><Icon name="turtle" />0.75x</> : <><Icon name="snail" />0.5x</>}
               </button>
             ))}
             <span className="muted">Esc — повторить</span>
@@ -199,14 +200,14 @@ function DictationInner({ song }) {
               {!finished ? (
                 <>
                   <button className="btn" onClick={check}>Проверить (Enter)</button>
-                  <button className="btn sec" onClick={hint}>💡 Подсказать слог</button>
-                  <button className="btn sec" onClick={reveal}>👀 Показать ответ</button>
+                  <button className="btn sec" onClick={hint}><Icon name="bulb" />Подсказать слог</button>
+                  <button className="btn sec" onClick={reveal}><Icon name="eye" />Показать ответ</button>
                   {hints > 0 && <span className="muted">подсказок: {hints}</span>}
                 </>
               ) : (
                 <>
                   <span className={prog.solved ? 'ok-msg' : 'muted'}>
-                    {prog.solved ? '✅ Строка записана верно' : '👀 Ответ показан'}
+                    <Icon name={prog.solved ? 'ok' : 'eye'} />{prog.solved ? 'Строка записана верно' : 'Ответ показан'}
                     {prog.best != null && ` · лучшая точность ${Math.round(prog.best * 100)}%`}
                   </span>
                   {idx < song.lines.length - 1 && <button className="btn" onClick={next}>Следующая строка →</button>}
@@ -237,11 +238,11 @@ function DictationInner({ song }) {
               <h3>Шаг 2. Переведите строку</h3>
               <div className="grid g2">
                 <div>
-                  <div className="muted">🇷🇺 Русский</div>
+                  <div className="muted"><span className="lang">RU</span>Русский</div>
                   <textarea rows={2} value={ru} onChange={(e) => setRu(e.target.value)} onBlur={saveTranslation} placeholder="ваш перевод…" />
                 </div>
                 <div>
-                  <div className="muted">🇬🇧 English</div>
+                  <div className="muted"><span className="lang">EN</span>English</div>
                   <textarea rows={2} value={en} onChange={(e) => setEn(e.target.value)} onBlur={saveTranslation} placeholder="your translation…" />
                 </div>
               </div>
@@ -254,8 +255,8 @@ function DictationInner({ song }) {
               )}
               {showRef && (
                 <div className="card inner">
-                  {line.ru && <div>🇷🇺 {line.ru}</div>}
-                  {line.en && <div>🇬🇧 {line.en}</div>}
+                  {line.ru && <div><span className="lang">RU</span>{line.ru}</div>}
+                  {line.en && <div><span className="lang">EN</span>{line.en}</div>}
                 </div>
               )}
               <AiPanel song={song} idx={idx} ru={ru} en={en} onSaveTranslation={saveTranslation} />
@@ -267,7 +268,7 @@ function DictationInner({ song }) {
           <div className="card lyrics-card">
             <div className="lyrics-head">
               <h3>Текст песни</h3>
-              <button className="btn sec xs" onClick={() => toggleLyrics(false)} title="Скрыть текст: больше места для плеера">⇥ Скрыть</button>
+              <button className="btn sec xs" onClick={() => toggleLyrics(false)} title="Скрыть текст: больше места для плеера"><Icon name="hide" />Скрыть</button>
             </div>
             <div className="muted" style={{ margin: '4px 0 8px' }}>Непройденные строки скрыты</div>
             <div className="lyrics-list" ref={listRef}>
@@ -278,7 +279,7 @@ function DictationInner({ song }) {
                   <div key={i} data-i={i} className={'lyric' + (i === idx ? ' active' : '') + (open ? '' : ' hidden')} onClick={() => setIdx(i)}>
                     <span className="t">{song.source === 'youtube' ? fmtTime(l.start) : i + 1}</span>
                     <span className="k">{open ? l.ko : i === idx ? '▶ ? ? ?' : l.ko.replace(/[^\s]/g, '•')}</span>
-                    {p.solved && <span className="ok-dot">✓</span>}
+                    {p.solved && <span className="ok-dot"><Icon name="check" solo /></span>}
                   </div>
                 );
               })}

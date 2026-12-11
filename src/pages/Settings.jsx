@@ -3,6 +3,7 @@ import {
   useAiSettings, PROVIDERS, PROVIDER_IDS, setProvider, setKey, setModel, setQwenRegion, maskKey,
   setBaseUrl, defaultBaseUrl, baseUrlFor, hasCustomBaseUrl, normalizeBaseUrl, isBlockedHttp,
 } from '../lib/aiSettings';
+import Icon from '../components/Icon';
 
 function BaseUrlCard({ s, pid, p, onChange }) {
   const saved = s.baseUrls[pid] || '';
@@ -68,7 +69,7 @@ function BaseUrlCard({ s, pid, p, onChange }) {
           Браузер не пустит сайт с https к адресу с http (кроме localhost). Используйте https-адрес.
         </div>
       )}
-      {msg && <div className={msg.ok ? 'ok-msg' : 'bad'} style={{ marginTop: 8, fontSize: 14 }}>{msg.ok ? '✅ ' : '❌ '}{msg.text}</div>}
+      {msg && <div className={msg.ok ? 'ok-msg' : 'bad'} style={{ marginTop: 8, fontSize: 14 }}><Icon name={msg.ok ? 'ok' : 'error'} />{msg.text}</div>}
       <div className="muted" style={{ marginTop: 8, fontSize: 13 }}>
         Ключ {p.name} будет отправляться на этот адрес, так что указывайте только сервер, которому доверяете.
         Сервер должен разрешать запросы из браузера (CORS). Проверить адрес можно кнопкой «Проверить ключ» выше.
@@ -134,7 +135,7 @@ export default function Settings() {
               <button key={id} className={'provider' + (id === pid ? ' on' : '')} onClick={() => setProvider(id)}>
                 <b>{pp.name}</b>
                 <small>{pp.org}</small>
-                <span className={s.keys[id] ? 'ok-msg' : 'muted'}>{s.keys[id] ? '🔑 ключ есть' : 'нет ключа'}</span>
+                <span className={s.keys[id] ? 'ok-msg' : 'muted'}>{s.keys[id] ? <><Icon name="key" />ключ есть</> : 'нет ключа'}</span>
               </button>
             );
           })}
@@ -150,7 +151,7 @@ export default function Settings() {
         <h3>API-ключ {p.name}</h3>
         {key ? (
           <div className="row">
-            <span className="key-chip">🔑 {maskKey(key)}</span>
+            <span className="key-chip"><Icon name="key" />{maskKey(key)}</span>
             <button className="btn sec sm" onClick={test} disabled={busy}>{busy ? 'Проверяю…' : 'Проверить ключ'}</button>
             <button className="btn sec sm danger" onClick={() => { if (confirm(`Удалить ключ ${p.name} из этого браузера?`)) { setKey(pid, ''); setStatus(null); } }}>Удалить ключ</button>
           </div>
@@ -170,7 +171,7 @@ export default function Settings() {
             autoComplete="off"
             spellCheck={false}
           />
-          <button className="btn sec" onClick={() => setShow(!show)} title="Показать или скрыть">{show ? '🙈' : '👁'}</button>
+          <button className="btn sec" onClick={() => setShow(!show)} title="Показать или скрыть"><Icon name={show ? 'eyeOff' : 'eye'} solo /></button>
           <button className="btn" onClick={save} disabled={!draft.trim()}>Сохранить</button>
         </div>
         {draft && !draft.trim().startsWith(p.keyPrefix) && (
@@ -182,17 +183,17 @@ export default function Settings() {
         {pid !== 'claude' && draft.trim().startsWith('sk-ant-') && (
           <div className="warn" style={{ fontSize: 13, marginTop: 6 }}>Это ключ Claude. Выберите провайдера Claude выше.</div>
         )}
-        {status && <div className={status.ok ? 'ok-msg' : 'bad'} style={{ marginTop: 10, fontSize: 14 }}>{status.ok ? '✅ ' : '❌ '}{status.text}</div>}
+        {status && <div className={status.ok ? 'ok-msg' : 'bad'} style={{ marginTop: 10, fontSize: 14 }}><Icon name={status.ok ? 'ok' : 'error'} />{status.text}</div>}
 
         {pid === 'qwen' && (
           <div style={{ marginTop: 14 }}>
             <div className="muted">Регион ключа Qwen</div>
             <div className="row" style={{ marginTop: 6 }}>
               <label className={'chip' + (s.qwenRegion === 'intl' ? ' on' : '')}>
-                <input type="radio" checked={s.qwenRegion === 'intl'} onChange={() => { setQwenRegion('intl'); setStatus(null); }} /> 🌏 Международный (Сингапур)
+                <input type="radio" checked={s.qwenRegion === 'intl'} onChange={() => { setQwenRegion('intl'); setStatus(null); }} /> <Icon name="globe" />Международный (Сингапур)
               </label>
               <label className={'chip' + (s.qwenRegion === 'cn' ? ' on' : '')}>
-                <input type="radio" checked={s.qwenRegion === 'cn'} onChange={() => { setQwenRegion('cn'); setStatus(null); }} /> 🇨🇳 Китай (Пекин)
+                <input type="radio" checked={s.qwenRegion === 'cn'} onChange={() => { setQwenRegion('cn'); setStatus(null); }} /> <Icon name="globe" />Китай (Пекин)
               </label>
             </div>
             <div className="muted" style={{ marginTop: 6 }}>Ключ работает только в регионе, где создан. Если брали ключ на alibabacloud.com, это Сингапур.</div>

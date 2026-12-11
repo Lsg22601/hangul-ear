@@ -4,28 +4,29 @@ import { addCards, cardKey } from '../lib/storage';
 import { useAiSettings, hasKey, PROVIDERS } from '../lib/aiSettings';
 import { speak } from '../lib/tts';
 import { TOPICS } from '../data/topicDecks';
+import Icon from './Icon';
 
 const PORTION = 10;
 
 export default function TopicDecks({ cards, newPerDay }) {
   const have = useMemo(() => new Set(cards.map((c) => cardKey(c.ko))), [cards]);
   const [open, setOpen] = useState(null);
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState(null);
   const [aiTopic, setAiTopic] = useState('');
   const [aiFocus, setAiFocus] = useState(0);
 
   const add = (topic, words) => {
     const n = addCards(words);
     setMsg(n
-      ? `${topic.icon} «${topic.name}»: добавлено слов: ${n}. Новые слова приходят в повторение по ${newPerDay} в день.`
-      : 'Эти слова уже есть в колоде.');
+      ? { icon: topic.icon, text: `«${topic.name}»: добавлено слов: ${n}. Новые слова приходят в повторение по ${newPerDay} в день.` }
+      : { text: 'Эти слова уже есть в колоде.' });
   };
 
   const openTopic = TOPICS.find((t) => t.id === open);
 
   return (
     <div className="card" style={{ marginTop: 16 }}>
-      <h3>📚 Слова по темам</h3>
+      <h3><Icon name="books" />Слова по темам</h3>
       <div className="muted">
         Добавляйте темы порциями по {PORTION} слов. Когда тема закончится, ИИ подберёт ещё слов на эту или любую другую тему.
       </div>
@@ -38,7 +39,7 @@ export default function TopicDecks({ cards, newPerDay }) {
           return (
             <div key={t.id} className={'topic' + (open === t.id ? ' on' : '') + (left.length === 0 ? ' full' : '')}>
               <div className="topic-head" onClick={() => setOpen(open === t.id ? null : t.id)} title="Показать слова">
-                <span className="topic-icon">{t.icon}</span>
+                <Icon name={t.icon} size={40} solo />
                 <div>
                   <b>{t.name}</b>
                   <div className="muted">в колоде {inDeck} из {t.words.length}</div>
@@ -52,21 +53,21 @@ export default function TopicDecks({ cards, newPerDay }) {
                     {left.length > PORTION && <button className="btn sm sec" onClick={() => add(t, left)}>все {left.length}</button>}
                   </>
                 ) : (
-                  <span className="ok-msg" style={{ fontSize: 13 }}>✓ все в колоде</span>
+                  <span className="ok-msg" style={{ fontSize: 13 }}><Icon name="check" />все в колоде</span>
                 )}
-                <button className="btn sm sec" title="Подобрать ещё слова с ИИ" onClick={() => { setAiTopic(t.name); setAiFocus((x) => x + 1); }}>✨</button>
+                <button className="btn sm sec" title="Подобрать ещё слова с ИИ" onClick={() => { setAiTopic(t.name); setAiFocus((x) => x + 1); }}><Icon name="sparkles" solo /></button>
               </div>
             </div>
           );
         })}
       </div>
 
-      {msg && <div className="ok-msg" style={{ marginTop: 10 }}>{msg}</div>}
+      {msg && <div className="ok-msg" style={{ marginTop: 10 }}>{msg.icon && <Icon name={msg.icon} />}{msg.text}</div>}
 
       {openTopic && (
         <div className="topic-words">
           <div className="row" style={{ justifyContent: 'space-between' }}>
-            <b>{openTopic.icon} {openTopic.name}</b>
+            <b><Icon name={openTopic.icon} />{openTopic.name}</b>
             <button className="btn sec sm" onClick={() => setOpen(null)}>Скрыть</button>
           </div>
           <div className="word-chips">
@@ -76,7 +77,7 @@ export default function TopicDecks({ cards, newPerDay }) {
                 <div key={w.ko} className={'word-chip' + (inDeck ? ' in' : '')}>
                   <span className="ko-word" onClick={() => speak(w.ko)} title="Послушать">{w.ko}</span>
                   <span className="muted">{w.ru}</span>
-                  {inDeck ? <span className="ok-msg" title="Уже в колоде">✓</span>
+                  {inDeck ? <span className="ok-msg" title="Уже в колоде"><Icon name="check" solo /></span>
                     : <button className="btn sec xs" title="Добавить в карточки" onClick={() => add(openTopic, [w])}>+</button>}
                 </div>
               );
@@ -85,7 +86,7 @@ export default function TopicDecks({ cards, newPerDay }) {
         </div>
       )}
 
-      <AiWords key={aiFocus} cards={cards} initialTopic={aiTopic} autoFocus={aiFocus > 0} onAdded={(n, name) => setMsg(`✨ «${name}»: добавлено слов: ${n}. Новые слова приходят в повторение по ${newPerDay} в день.`)} />
+      <AiWords key={aiFocus} cards={cards} initialTopic={aiTopic} autoFocus={aiFocus > 0} onAdded={(n, name) => setMsg({ icon: 'sparkles', text: `«${name}»: добавлено слов: ${n}. Новые слова приходят в повторение по ${newPerDay} в день.` })} />
     </div>
   );
 }
@@ -147,7 +148,7 @@ function AiWords({ cards, initialTopic, autoFocus, onAdded }) {
 
   return (
     <div className="ai-words">
-      <b>✨ Ещё слова с ИИ</b>
+      <b><Icon name="sparkles" />Ещё слова с ИИ</b>
       <div className="muted" style={{ marginTop: 2 }}>
         Любая тема: «кухня», «школа», «эмоции в K-pop», «в аэропорту»… ИИ подберёт слова, которых ещё нет в колоде.
       </div>
@@ -189,7 +190,7 @@ function AiWords({ cards, initialTopic, autoFocus, onAdded }) {
           ))}
           <div className="row" style={{ marginTop: 10 }}>
             <button className="btn" disabled={!picked.size} onClick={addPicked}>Добавить выбранные ({picked.size})</button>
-            <button className="btn sec" disabled={busy} onClick={() => run(true)}>{busy ? 'Подбираю…' : '↻ Другие слова'}</button>
+            <button className="btn sec" disabled={busy} onClick={() => run(true)}>{busy ? 'Подбираю…' : <><Icon name="refresh" />Другие слова</>}</button>
             <button className="btn sec" onClick={() => setWords(null)}>Отмена</button>
           </div>
           <div className="muted" style={{ marginTop: 6 }}>ИИ иногда ошибается: если перевод выглядит странно, снимите галочку или поправьте карточку потом.</div>

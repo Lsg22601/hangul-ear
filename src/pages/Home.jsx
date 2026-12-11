@@ -3,6 +3,7 @@ import { TOPICS } from '../data/topicDecks';
 import { speak } from '../lib/tts';
 import { queueCounts } from '../lib/srs';
 import { go } from '../router';
+import Icon from '../components/Icon';
 import { useAiSettings, hasKey, PROVIDERS } from '../lib/aiSettings';
 
 export default function Home() {
@@ -19,13 +20,13 @@ export default function Home() {
 
   return (
     <>
-      <h1>안녕하세요! 👋</h1>
+      <h1>안녕하세요! <Icon name="wave" /></h1>
       <p className="sub">Учим корейский на слух: алфавит, затем диктанты по песням</p>
 
       <div className="grid g4">
         <div className="card">
           <div className="muted">Дней подряд</div>
-          <div className="big">🔥 {streak(s)}</div>
+          <div className="big"><Icon name="flame" />{streak(s)}</div>
           <div className="muted">{streak(s) ? 'не прерывайте серию' : 'начните серию сегодня'}</div>
         </div>
         <div className="card" style={{ cursor: 'pointer' }} onClick={() => go('/cards')}>
@@ -50,52 +51,52 @@ export default function Home() {
           <h3>Что делать сегодня</h3>
           {!alphabetDone && (
             <div className="todo" onClick={() => go('/alphabet')}>
-              <span>ㄱ Тренажёр алфавита: звук → буква</span><span className="muted">~10 мин</span>
+              <span><Icon name="alphabet" />Тренажёр алфавита: звук → буква</span><span className="muted">~10 мин</span>
             </div>
           )}
           {cardQ.due > 0 ? (
             <div className="todo" onClick={() => go('/cards')}>
-              <span>🃏 Карточки слов: {cardQ.due} к повторению</span><span className="muted">~{Math.max(2, Math.round(cardQ.due / 4))} мин</span>
+              <span><Icon name="cards" />Карточки слов: {cardQ.due} к повторению</span><span className="muted">~{Math.max(2, Math.round(cardQ.due / 4))} мин</span>
             </div>
           ) : (s.cards || []).length === 0 ? (
             <div className="todo" onClick={() => go('/cards')}>
-              <span>🃏 Начать учить слова: выберите темы в карточках</span><span className="muted">→</span>
+              <span><Icon name="cards" />Начать учить слова: выберите темы в карточках</span><span className="muted">→</span>
             </div>
           ) : null}
           <div className="todo" onClick={() => go('/alphabet')}>
-            <span>⌨️ Раскладка: серия без ошибок (рекорд {s.typingBest || 0})</span><span className="muted">~5 мин</span>
+            <span><Icon name="keyboard" />Раскладка: серия без ошибок (рекорд {s.typingBest || 0})</span><span className="muted">~5 мин</span>
           </div>
           {nextSong && (
             <div className="todo" onClick={() => go('/dictation/' + encodeURIComponent(nextSong.song.id))}>
-              <span>🎧 Диктант: {nextSong.song.title}</span>
+              <span><Icon name="headphones" />Диктант: {nextSong.song.title}</span>
               <span className="muted">{nextSong.done}/{nextSong.total}</span>
             </div>
           )}
           <div className="todo" onClick={() => go('/songs')}>
-            <span>🎵 Добавить свою песню с YouTube</span><span className="muted">→</span>
+            <span><Icon name="music" />Добавить свою песню с YouTube</span><span className="muted">→</span>
           </div>
         </div>
 
         <div className="card">
           <h3>Путь обучения</h3>
           <div className="lyric">
-            <span>{alphabetDone ? '✅' : '▶️'} 1. Хангыль и раскладка</span>
+            <span><Icon name={alphabetDone ? 'ok' : 'play'} />1. Хангыль и раскладка</span>
             <span className="muted">{learned}/24</span>
           </div>
           <div className="lyric">
-            <span>{linesDone > 0 ? '▶️' : '⏳'} 2. Диктант слогов и демо-песня</span>
+            <span><Icon name={linesDone > 0 ? 'play' : 'hourglass'} />2. Диктант слогов и демо-песня</span>
             <span className="muted">{linesDone > 0 ? 'в процессе' : ''}</span>
           </div>
-          <div className="lyric"><span>⏳ 3. Свои песни с YouTube</span><span className="muted"></span></div>
+          <div className="lyric"><span><Icon name="hourglass" />3. Свои песни с YouTube</span><span className="muted"></span></div>
           <div className="lyric" style={{ cursor: 'pointer' }} onClick={() => go(hasKey(ai) ? '/dictation' : '/settings')}>
-            <span>{hasKey(ai) ? '✅' : '🔑'} 4. Переводы и разбор от ИИ</span>
+            <span><Icon name={hasKey(ai) ? 'ok' : 'key'} />4. Переводы и разбор от ИИ</span>
             <span className="muted">{hasKey(ai) ? PROVIDERS[ai.provider].name : 'добавить ключ →'}</span>
           </div>
           <div className="lyric" style={{ cursor: 'pointer' }} onClick={() => go('/cards')}>
-            <span>{cardQ.mature > 0 ? '▶️' : '⏳'} 5. Карточки слов</span>
+            <span><Icon name={cardQ.mature > 0 ? 'play' : 'hourglass'} />5. Карточки слов</span>
             <span className="muted">{(s.cards || []).length ? `слов ${(s.cards || []).length}, выучено ${cardQ.mature}` : 'начать →'}</span>
           </div>
-          <div className="lyric"><span>🔒 6. Уроки грамматики</span><span className="tag v2">v2</span></div>
+          <div className="lyric"><span><Icon name="lock" />6. Уроки грамматики</span><span className="tag v2">v2</span></div>
         </div>
       </div>
 
@@ -120,18 +121,18 @@ function WordOfDay({ cards }) {
   return (
     <div className="card wod">
       <div className="row" style={{ justifyContent: 'space-between' }}>
-        <h3 style={{ margin: 0 }}>✨ Слово дня</h3>
+        <h3 style={{ margin: 0 }}><Icon name="sparkles" />Слово дня</h3>
         <span className="muted">{cards.length >= 5 ? 'из ваших карточек' : 'из наборов слов'}</span>
       </div>
       <div className="wod-ko" onClick={() => speak(w.ko)} title="Послушать">{w.ko}</div>
       {w.pron && <div className="muted">[{w.pron}]</div>}
       <div className="wod-ru">{w.ru}</div>
       {w.en && <div className="muted">{w.en}</div>}
-      {w.example && <div className="wod-ex" onClick={() => speak(w.example)}>🔊 {w.example}{w.exampleRu && <div className="muted">{w.exampleRu}</div>}</div>}
+      {w.example && <div className="wod-ex" onClick={() => speak(w.example)}><Icon name="speaker" />{w.example}{w.exampleRu && <div className="muted">{w.exampleRu}</div>}</div>}
       <div className="row" style={{ marginTop: 'auto', paddingTop: 12 }}>
-        <button className="btn sec sm" onClick={() => speak(w.ko)}>🔊 Послушать</button>
+        <button className="btn sec sm" onClick={() => speak(w.ko)}><Icon name="speaker" />Послушать</button>
         {inDeck
-          ? <span className="ok-msg" style={{ fontSize: 13 }}>✓ в карточках</span>
+          ? <span className="ok-msg" style={{ fontSize: 13 }}><Icon name="check" />в карточках</span>
           : <button className="btn sm" onClick={() => addCards([w])}>+ в карточки</button>}
       </div>
     </div>
@@ -157,7 +158,7 @@ function Activity({ s }) {
   return (
     <div className="card">
       <div className="row" style={{ justifyContent: 'space-between' }}>
-        <h3 style={{ margin: 0 }}>📅 Две недели</h3>
+        <h3 style={{ margin: 0 }}><Icon name="calendar" />Две недели</h3>
         <span className="muted">занятий: {activeN} из 14 дней</span>
       </div>
       <div className="activity">
@@ -183,7 +184,7 @@ function MySongs({ all }) {
   return (
     <div className="card">
       <div className="row" style={{ justifyContent: 'space-between' }}>
-        <h3 style={{ margin: 0 }}>🎵 Мои песни</h3>
+        <h3 style={{ margin: 0 }}><Icon name="music" />Мои песни</h3>
         <button className="btn sec sm" onClick={() => go('/songs')}>+ Добавить</button>
       </div>
       <div style={{ marginTop: 8 }}>
@@ -191,7 +192,7 @@ function MySongs({ all }) {
           <div key={song.id} className="home-song" onClick={() => go('/dictation/' + encodeURIComponent(song.id))}>
             {song.videoId
               ? <img src={`https://i.ytimg.com/vi/${song.videoId}/default.jpg`} alt="" loading="lazy" />
-              : <div className="thumb-tts">🔊</div>}
+              : <div className="thumb-tts"><Icon name="speaker" solo /></div>}
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className="ellipsis">{song.title}</div>
               <div className="bar"><i style={{ width: `${(done / total) * 100}%` }} /></div>

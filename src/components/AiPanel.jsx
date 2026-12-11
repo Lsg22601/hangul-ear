@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Icon from './Icon';
 import { useAiSettings, hasKey, modelLabel, PROVIDERS } from '../lib/aiSettings';
 import { saveLineProgress, useStore, addCards, cardKey } from '../lib/storage';
 import { go } from '../router';
@@ -64,13 +65,14 @@ export default function AiPanel({ song, idx, ru, en, onSaveTranslation }) {
       {keyOk ? (
         <div className="row" style={{ marginTop: 12 }}>
           <button className="btn ai-btn" onClick={run} disabled={busy}>
-            {busy ? `⏳ ${providerName} думает…` : ai ? (translationChanged ? '🤖 Проверить новый перевод' : '🔄 Разобрать заново') : (ru.trim() || en.trim()) ? '🤖 Разобрать и проверить мой перевод' : '🤖 Разобрать строку'}
+            <Icon name={busy ? 'hourglass' : ai && !translationChanged ? 'refresh' : 'bot'} />
+            {busy ? `${providerName} думает…` : ai ? (translationChanged ? 'Проверить новый перевод' : 'Разобрать заново') : (ru.trim() || en.trim()) ? 'Разобрать и проверить мой перевод' : 'Разобрать строку'}
           </button>
           <span className="muted">{providerName} · {modelLabel(settings)}</span>
         </div>
       ) : (
         <div className="card inner">
-          <b>🤖 ИИ-разбор строки</b>
+          <b><Icon name="bot" />ИИ-разбор строки</b>
           <div className="muted" style={{ margin: '6px 0 10px' }}>
             Добавьте API-ключ Claude, DeepSeek или Qwen, и ИИ переведёт строку, разберёт каждое слово и проверит ваш перевод.
           </div>
@@ -79,7 +81,7 @@ export default function AiPanel({ song, idx, ru, en, onSaveTranslation }) {
       )}
       {error && (
         <div className="bad" style={{ marginTop: 8, fontSize: 14 }}>
-          ❌ {error.message}{' '}
+          <Icon name="error" />{error.message}{' '}
           {['no-key', 'auth', 'model', 'perm'].includes(error.code) && (
             <a href="#/settings">Открыть настройки</a>
           )}
@@ -92,8 +94,8 @@ export default function AiPanel({ song, idx, ru, en, onSaveTranslation }) {
             <div className="review">
               <div className="row">
                 <b>Ваш перевод</b>
-                {ai.review.score_ru >= 0 && <span className={scoreCls(ai.review.score_ru)}>🇷🇺 {ai.review.score_ru}/10</span>}
-                {ai.review.score_en >= 0 && <span className={scoreCls(ai.review.score_en)}>🇬🇧 {ai.review.score_en}/10</span>}
+                {ai.review.score_ru >= 0 && <span className={scoreCls(ai.review.score_ru)}><span className="lang">RU</span>{ai.review.score_ru}/10</span>}
+                {ai.review.score_en >= 0 && <span className={scoreCls(ai.review.score_en)}><span className="lang">EN</span>{ai.review.score_en}/10</span>}
               </div>
               <div style={{ margin: '6px 0' }}>{ai.review.feedback}</div>
               {ai.review.score_ru >= 0 && ai.review.corrected_ru && <div className="muted">Исправлено: <span className="fix">{ai.review.corrected_ru}</span></div>}
@@ -103,9 +105,9 @@ export default function AiPanel({ song, idx, ru, en, onSaveTranslation }) {
           )}
 
           <div className="ai-tr">
-            <div>🇷🇺 {ai.translation_ru}</div>
-            <div>🇬🇧 {ai.translation_en}</div>
-            <div className="muted">🔊 [{ai.pronunciation}]</div>
+            <div><span className="lang">RU</span>{ai.translation_ru}</div>
+            <div><span className="lang">EN</span>{ai.translation_en}</div>
+            <div className="muted"><Icon name="speaker" />[{ai.pronunciation}]</div>
           </div>
 
           <table className="words">
@@ -122,9 +124,9 @@ export default function AiPanel({ song, idx, ru, en, onSaveTranslation }) {
                     <td className="muted">{w.grammar}</td>
                     <td>
                       {inDeck ? (
-                        <span className="ok-msg" title={`«${c.ko}» уже в карточках`}>✓</span>
+                        <span className="ok-msg" title={`«${c.ko}» уже в карточках`}><Icon name="check" solo /></span>
                       ) : (
-                        <button className="btn sm sec" title={`Добавить «${c.ko}» в карточки`} onClick={() => addCards([c])}>+🃏</button>
+                        <button className="btn sm sec" title={`Добавить «${c.ko}» в карточки`} onClick={() => addCards([c])}>+<Icon name="cards" solo /></button>
                       )}
                     </td>
                   </tr>
@@ -134,9 +136,9 @@ export default function AiPanel({ song, idx, ru, en, onSaveTranslation }) {
           </table>
           <div className="row" style={{ marginBottom: 10 }}>
             {notAdded.length > 0 ? (
-              <button className="btn sm" onClick={addAll}>🃏 Добавить в карточки все новые слова ({notAdded.length})</button>
+              <button className="btn sm" onClick={addAll}><Icon name="cards" />Добавить в карточки все новые слова ({notAdded.length})</button>
             ) : (
-              <span className="ok-msg" style={{ fontSize: 13 }}>✓ Все слова строки уже в карточках</span>
+              <span className="ok-msg" style={{ fontSize: 13 }}><Icon name="check" />Все слова строки уже в карточках</span>
             )}
             {addedMsg && <span className="muted">{addedMsg} · <a href="#/cards">открыть карточки</a></span>}
           </div>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Keyboard from '../components/Keyboard';
 import DiffView from '../components/DiffView';
+import Icon from '../components/Icon';
 import {
   LETTERS, GROUPS, KEY_OF, SHIFT_KEY_OF, keyFor, keysFor, sampleSyllable, compose, isVowel,
 } from '../lib/hangul';
@@ -83,9 +84,9 @@ export default function Alphabet() {
       </div>
 
       <div className="tabs" style={{ marginTop: 24 }}>
-        <button className={tab === 'sound' ? 'active' : ''} onClick={() => setTab('sound')}>🔊 Звук → буква</button>
-        <button className={tab === 'keys' ? 'active' : ''} onClick={() => setTab('keys')}>⌨️ Буква → клавиша</button>
-        <button className={tab === 'syll' ? 'active' : ''} onClick={() => setTab('syll')}>✍️ Диктант слогов</button>
+        <button className={tab === 'sound' ? 'active' : ''} onClick={() => setTab('sound')}><Icon name="speaker" />Звук → буква</button>
+        <button className={tab === 'keys' ? 'active' : ''} onClick={() => setTab('keys')}><Icon name="keyboard" />Буква → клавиша</button>
+        <button className={tab === 'syll' ? 'active' : ''} onClick={() => setTab('syll')}><Icon name="pen" />Диктант слогов</button>
       </div>
       {tab === 'sound' && <SoundQuiz />}
       {tab === 'keys' && <TypingTrainer best={s.typingBest || 0} />}
@@ -142,8 +143,8 @@ function SoundQuiz() {
           <button key={v} className={'chip' + (group === v ? ' on' : '')} onClick={() => setGroup(v)}>{t}</button>
         ))}
       </div>
-      <button className="speak-btn" onClick={() => speak(sampleSyllable(q.a.ch))}>🔊</button>
-      <div className="muted">Нажмите 🔊 и выберите букву, которую слышите (согласные звучат со слогом «а»)</div>
+      <button className="speak-btn" onClick={() => speak(sampleSyllable(q.a.ch))}><Icon name="speaker" plain solo /></button>
+      <div className="muted">Нажмите на динамик и выберите букву, которую слышите (согласные звучат со слогом «а»)</div>
       <div className="opts">
         {q.opts.map((l) => (
           <button
@@ -156,7 +157,7 @@ function SoundQuiz() {
           </button>
         ))}
       </div>
-      <div className="stats">✅ {score.ok} · ❌ {score.bad}</div>
+      <div className="stats"><Icon name="ok" />{score.ok} · <Icon name="error" />{score.bad}</div>
     </div>
   );
 }
@@ -221,7 +222,7 @@ function TypingTrainer({ best }) {
       </div>
       <Keyboard small highlight={hint ? [hint] : []} flash={flash} />
       <div className="stats">
-        ✅ {stats.ok} · ❌ {stats.bad} · Серия: <b>{stats.streak}</b> · Рекорд: <b>{best}</b>
+        <Icon name="ok" />{stats.ok} · <Icon name="error" />{stats.bad} · Серия: <b>{stats.streak}</b> · Рекорд: <b>{best}</b>
       </div>
     </div>
   );
@@ -266,7 +267,7 @@ function SyllableTrainer() {
           <input type="checkbox" checked={withFinal} onChange={(e) => setWithFinal(e.target.checked)} /> со слогами с патчимом (밥, 강)
         </label>
       </div>
-      <button className="speak-btn" onClick={() => { speak(target); inputRef.current?.focus(); }}>🔊</button>
+      <button className="speak-btn" onClick={() => { speak(target); inputRef.current?.focus(); }}><Icon name="speaker" plain solo /></button>
       <div className="muted">Послушайте слог и напечатайте его на корейской раскладке, затем нажмите Enter</div>
       <div style={{ maxWidth: 260, margin: '14px auto' }}>
         <input
@@ -285,7 +286,7 @@ function SyllableTrainer() {
       {result && (
         result.perfect ? (
           <div className={result.shown ? 'muted' : 'ok-msg'}>
-            {result.shown ? '👀 Ответ: ' : '✅ Верно: '}<b>{target}</b> = {keysFor(target).join(' ')} · Enter, чтобы продолжить
+            <Icon name={result.shown ? 'eye' : 'ok'} />{result.shown ? 'Ответ: ' : 'Верно: '}<b>{target}</b> = {keysFor(target).join(' ')} · Enter, чтобы продолжить
           </div>
         ) : (
           <div>
@@ -297,7 +298,7 @@ function SyllableTrainer() {
           </div>
         )
       )}
-      <div className="stats">✅ {score.ok} · ❌ {score.bad} · Esc повторяет звук</div>
+      <div className="stats"><Icon name="ok" />{score.ok} · <Icon name="error" />{score.bad} · Esc повторяет звук</div>
     </div>
   );
 }

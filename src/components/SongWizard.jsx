@@ -1,5 +1,6 @@
 // Мастер добавления песни: ссылка → текст из базы LRCLIB (или свой) → подгонка таймингов под клип.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Icon from './Icon';
 import { upsertSong } from '../lib/storage';
 import { parseVideoId } from '../lib/youtube';
 import { useYouTube } from '../lib/useYouTube';
@@ -150,7 +151,7 @@ function LyricsStep({ title, videoDuration, onChoose, onBack }) {
       <div className="row" style={{ marginTop: 12 }}>
         <input type="text" value={query} onChange={(e) => setQuery(e.target.value)} style={{ flex: 1, minWidth: 240, marginTop: 0 }}
           onKeyDown={(e) => e.key === 'Enter' && query.trim() && run([query.trim()])} placeholder="исполнитель и название" />
-        <button className="btn sec" disabled={busy || !query.trim()} onClick={() => run([query.trim()])}>🔍 Искать</button>
+        <button className="btn sec" disabled={busy || !query.trim()} onClick={() => run([query.trim()])}><Icon name="search" />Искать</button>
       </div>
       <div className="muted" style={{ marginTop: 4 }}>Ищу в открытой базе текстов lrclib.net. Если не нашлось, попробуйте по-английски, по-корейски или только название.</div>
 
@@ -170,7 +171,7 @@ function LyricsStep({ title, videoDuration, onChoose, onBack }) {
                   <div style={{ flex: 1, minWidth: 200 }}>
                     <b>{r.track}</b> <span className="muted">· {r.artist}</span>
                     <div className="row" style={{ gap: 6, marginTop: 4 }}>
-                      {r.synced ? <span className="tag ok">⏱ с таймингами</span> : <span className="tag">только текст</span>}
+                      {r.synced ? <span className="tag ok"><Icon name="timer" />с таймингами</span> : <span className="tag">только текст</span>}
                       {!r.korean && <span className="tag warn-tag">нет хангыля</span>}
                       {r.duration ? <span className="tag">{fmtTime(Math.round(r.duration))}</span> : null}
                       {diff != null && Math.abs(diff) <= 3 && <span className="tag ok">длина как у видео</span>}
@@ -190,7 +191,7 @@ function LyricsStep({ title, videoDuration, onChoose, onBack }) {
 
       <div style={{ marginTop: 14 }}>
         {!showOwn ? (
-          <a href="#" onClick={(e) => { e.preventDefault(); setShowOwn(true); }}>✍️ Вставить свой текст</a>
+          <a href="#" onClick={(e) => { e.preventDefault(); setShowOwn(true); }}><Icon name="pen" />Вставить свой текст</a>
         ) : (
           <>
             <label>Свой текст
@@ -356,7 +357,7 @@ function SyncStep({ yt, lines, setLines, title, setTitle, dropped, onRestore, vi
           <div className="tap-next">{lines[tap + 1]?.ko || ' '}</div>
           <div className="row" style={{ justifyContent: 'center', marginTop: 10 }}>
             <button className="btn big" onClick={doTap}>Строка началась · пробел</button>
-            <button className="btn sec" onClick={undoTap} disabled={tap === 0}>↩ Назад · Backspace</button>
+            <button className="btn sec" onClick={undoTap} disabled={tap === 0}><Icon name="undo" />Назад · Backspace</button>
             <button className="btn sec" onClick={stopTap}>Стоп · Esc</button>
           </div>
           <div className="muted" style={{ marginTop: 8 }}>Жмите пробел в тот момент, когда начинают петь выделенную строку.</div>
@@ -364,7 +365,7 @@ function SyncStep({ yt, lines, setLines, title, setTitle, dropped, onRestore, vi
       ) : (
         <div className="sync-tools">
           {allTimed ? (
-            <div className="ok-msg">⏱ Тайминги есть у всех {lines.length} строк. Проверьте, совпадают ли они с клипом: включите строку ▶.</div>
+            <div className="ok-msg"><Icon name="timer" />Тайминги есть у всех {lines.length} строк. Проверьте, совпадают ли они с клипом: включите строку ▶.</div>
           ) : (
             <div className="warn" style={{ fontSize: 14 }}>
               {timed === 0 ? 'У текста нет таймингов.' : `Без времени ${lines.length - timed} строк.`} Простучите их: включится видео, а вы жмёте пробел в начале каждой строки.
@@ -375,7 +376,7 @@ function SyncStep({ yt, lines, setLines, title, setTitle, dropped, onRestore, vi
             <div className="row" style={{ marginTop: 10 }}>
               <span className="muted">Тайминги отстают или спешат?</span>
               {!aligning ? (
-                <button className="btn sec sm" onClick={() => { setAligning(true); setMsg(null); yt.play(0); }}>🎯 Подогнать под клип</button>
+                <button className="btn sec sm" onClick={() => { setAligning(true); setMsg(null); yt.play(0); }}><Icon name="target" />Подогнать под клип</button>
               ) : (
                 <>
                   <button className="btn sm" onClick={alignFirst}>Первая строка звучит сейчас · Enter</button>
@@ -395,7 +396,7 @@ function SyncStep({ yt, lines, setLines, title, setTitle, dropped, onRestore, vi
           )}
           <div className="row" style={{ marginTop: 10 }}>
             <button className={'btn sm' + (allTimed ? ' sec' : '')} onClick={() => startTap(allTimed ? 0 : Math.max(0, lines.findIndex((l) => l.start == null)))} disabled={!yt.ready || !lines.length}>
-              ⏺ {allTimed ? 'Простучать заново' : 'Простучать тайминги'}
+              <Icon name="record" />{allTimed ? 'Простучать заново' : 'Простучать тайминги'}
             </button>
             {dropped && (
               <span className="muted">Убрано {dropped.count} строк без корейских букв. <a href="#" onClick={(e) => { e.preventDefault(); onRestore(); }}>Вернуть</a></span>
@@ -413,12 +414,12 @@ function SyncStep({ yt, lines, setLines, title, setTitle, dropped, onRestore, vi
               <button className="btn sec xs" title="Раньше на 0.2 с" disabled={l.start == null} onClick={() => nudge(i, -0.2)}>−</button>
               <button className="btn sec xs" title="Позже на 0.2 с" disabled={l.start == null} onClick={() => nudge(i, 0.2)}>+</button>
             </span>
-            <button className="btn sec xs" title="Послушать строку" disabled={l.start == null || !yt.ready} onClick={() => { const b = bounds(i); yt.segment(b.start, b.end); }}>▶</button>
+            <button className="btn sec xs" title="Послушать строку" disabled={l.start == null || !yt.ready} onClick={() => { const b = bounds(i); yt.segment(b.start, b.end); }}><Icon name="play" solo /></button>
             <input className="k-edit" value={l.ko} onChange={(e) => editText(i, e.target.value)} />
             <span className="row-actions">
-              <button className="btn sec xs" title="Простучать отсюда" disabled={!yt.ready} onClick={() => startTap(i)}>⏺</button>
+              <button className="btn sec xs" title="Простучать отсюда" disabled={!yt.ready} onClick={() => startTap(i)}><Icon name="record" solo /></button>
               <button className="btn sec xs" title="Склеить со следующей" disabled={i + 1 >= lines.length} onClick={() => merge(i)}>⤓</button>
-              <button className="btn sec xs danger" title="Удалить строку" onClick={() => remove(i)}>✕</button>
+              <button className="btn sec xs danger" title="Удалить строку" onClick={() => remove(i)}><Icon name="close" solo /></button>
             </span>
           </div>
         ))}
@@ -429,7 +430,7 @@ function SyncStep({ yt, lines, setLines, title, setTitle, dropped, onRestore, vi
       </label>
       {problems.length > 0 && <ul className="problems">{problems.map((p, i) => <li key={i}>{p}</li>)}</ul>}
       <div className="row" style={{ marginTop: 12 }}>
-        <button className="btn" disabled={problems.length > 0} onClick={save}>💾 Сохранить песню</button>
+        <button className="btn" disabled={problems.length > 0} onClick={save}><Icon name="save" />Сохранить песню</button>
         <button className="btn sec" onClick={onBack}>← Другой текст</button>
         <button className="btn sec" onClick={() => { yt.pause(); onDone(); }}>Отмена</button>
       </div>

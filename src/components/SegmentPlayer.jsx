@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import Icon from './Icon';
 import { loadYT, ytErrorText } from '../lib/youtube';
 import { speak, stopSpeak, hasKoreanVoice } from '../lib/tts';
 
@@ -95,7 +96,7 @@ const SegmentPlayer = forwardRef(function SegmentPlayer({ song }, ref) {
         <div className={'wave' + (playing ? ' on' : '')}>
           {Array.from({ length: 14 }, (_, i) => <i key={i} style={{ animationDelay: `${i * 0.07}s` }} />)}
         </div>
-        <div>🔊 Демо-режим: строку читает корейский голос браузера</div>
+        <div><Icon name="speaker" />Демо-режим: строку читает корейский голос браузера</div>
         {!hasKoreanVoice() && <small className="warn">Корейский голос не найден. Добавьте его в настройках речи Windows.</small>}
       </div>
     );

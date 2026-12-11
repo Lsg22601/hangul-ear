@@ -6,6 +6,7 @@ import { parseLyrics, serializeLyrics, fmtTime } from '../lib/lyrics';
 import { parseVideoId } from '../lib/youtube';
 import { go } from '../router';
 import SongWizard from '../components/SongWizard';
+import Icon from '../components/Icon';
 
 export default function Songs() {
   const s = useStore();
@@ -37,9 +38,9 @@ export default function Songs() {
                 <div className="song-cover" onClick={open} title="Открыть диктант">
                   {song.videoId
                     ? <img src={`https://i.ytimg.com/vi/${song.videoId}/mqdefault.jpg`} alt="" loading="lazy" />
-                    : <div className="cover-tts">🔊<small>озвучка голосом</small></div>}
-                  <span className="cover-play">▶</span>
-                  {st.done === st.total && <span className="cover-done">✓ пройдена</span>}
+                    : <div className="cover-tts"><Icon name="speaker" size={44} solo /><small>озвучка голосом</small></div>}
+                  <span className="cover-play"><Icon name="play" plain solo /></span>
+                  {st.done === st.total && <span className="cover-done"><Icon name="check" plain />пройдена</span>}
                 </div>
                 <div className="song-body">
                   <div className="song-title" title={song.title}>{song.title}</div>
@@ -48,13 +49,13 @@ export default function Songs() {
                     {st.done}/{st.total} строк{st.avg != null ? ` · точность ${Math.round(st.avg * 100)}%` : ''}
                   </div>
                   <div className="row" style={{ gap: 6, marginTop: 10 }}>
-                    <button className="btn sm" onClick={open}>🎧 Диктант</button>
+                    <button className="btn sm" onClick={open}><Icon name="headphones" />Диктант</button>
                     {song.source === 'youtube' && (
-                      <button className="btn sm sec" onClick={() => setEditing({ mode: 'sync', song })} title="Поправить тайминги строк">⏱</button>
+                      <button className="btn sm sec" onClick={() => setEditing({ mode: 'sync', song })} title="Поправить тайминги строк"><Icon name="timer" solo /></button>
                     )}
-                    <button className="btn sm sec" onClick={() => setEditing({ mode: 'form', song })} title="Изменить текст">✏️</button>
-                    <button className="btn sm sec" onClick={() => confirm('Сбросить прогресс по этой песне?') && resetSongProgress(song.id)} title="Сбросить прогресс">↺</button>
-                    <button className="btn sm sec danger" onClick={() => confirm(`Удалить «${song.title}»?`) && deleteSong(song.id)} title="Удалить песню">🗑</button>
+                    <button className="btn sm sec" onClick={() => setEditing({ mode: 'form', song })} title="Изменить текст"><Icon name="pencil" solo /></button>
+                    <button className="btn sm sec" onClick={() => confirm('Сбросить прогресс по этой песне?') && resetSongProgress(song.id)} title="Сбросить прогресс"><Icon name="refresh" solo /></button>
+                    <button className="btn sm sec danger" onClick={() => confirm(`Удалить «${song.title}»?`) && deleteSong(song.id)} title="Удалить песню"><Icon name="trash" solo /></button>
                   </div>
                 </div>
               </div>
@@ -122,8 +123,8 @@ function SongForm({ initial, onDone }) {
         <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Исполнитель — Песня" />
       </label>
       <div className="row" style={{ margin: '10px 0' }}>
-        <label className="chip"><input type="radio" checked={source === 'youtube'} onChange={() => setSource('youtube')} /> ▶️ Видео с YouTube</label>
-        <label className="chip"><input type="radio" checked={source === 'tts'} onChange={() => setSource('tts')} /> 🔊 Без видео (читает голос)</label>
+        <label className="chip"><input type="radio" checked={source === 'youtube'} onChange={() => setSource('youtube')} /> <Icon name="play" />Видео с YouTube</label>
+        <label className="chip"><input type="radio" checked={source === 'tts'} onChange={() => setSource('tts')} /> <Icon name="speaker" />Без видео (читает голос)</label>
       </div>
       {source === 'youtube' && (
         <label>Ссылка на YouTube
@@ -196,8 +197,8 @@ function Backup() {
         Песни и прогресс хранятся только в этом браузере. Сохраняйте копию, чтобы не потерять их или перенести на другой компьютер.
       </div>
       <div className="row">
-        <button className="btn sec" onClick={download}>💾 Скачать копию</button>
-        <button className="btn sec" onClick={() => fileRef.current?.click()}>📂 Загрузить из файла</button>
+        <button className="btn sec" onClick={download}><Icon name="save" />Скачать копию</button>
+        <button className="btn sec" onClick={() => fileRef.current?.click()}><Icon name="folder" />Загрузить из файла</button>
         <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={upload} />
       </div>
     </div>
