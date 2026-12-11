@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useRoute, go } from './router';
 import Home from './pages/Home';
 import Alphabet from './pages/Alphabet';
@@ -20,28 +21,44 @@ const NAV = [
   ['settings', '🤖', 'Настройки ИИ'],
 ];
 
+const PIN_KEY = 'hangul-ear-menu-pinned';
+
 export default function App() {
   const { page, param } = useRoute();
   const s = useStore();
   const dueCards = queueCounts(s.cards || [], newLeftToday(s)).due;
+  const [pinned, setPinned] = useState(() => localStorage.getItem(PIN_KEY) === '1');
+  const togglePin = () => {
+    localStorage.setItem(PIN_KEY, pinned ? '0' : '1');
+    setPinned(!pinned);
+  };
   return (
     <>
-      <aside>
-        <div className="logo" onClick={() => go('/')}>한글 <span>Ear</span></div>
-        <nav>
-          {NAV.map((n, i) =>
-            n[0] === 'sep' ? (
-              <div key={i} className="sep">{n[1]}</div>
-            ) : (
-              <button key={n[0]} className={page === n[0] ? 'active' : ''} onClick={() => go('/' + n[0])}>
-                <span className="ico">{n[1]}</span> {n[2]}
-                {n[0] === 'cards' && dueCards > 0 && <span className="badge">{dueCards}</span>}
-              </button>
-            ),
-          )}
-        </nav>
-        <div className="aside-foot">MVP · прогресс хранится в браузере</div>
-      </aside>
+      <div className={'side-wrap' + (pinned ? ' pinned' : '')}>
+        <aside>
+          <div className="logo" onClick={() => go('/')} title="На главную">
+            <span className="logo-ko">한</span><span className="label">글 <span className="logo-ear">Ear</span></span>
+          </div>
+          <nav>
+            {NAV.map((n, i) =>
+              n[0] === 'sep' ? (
+                <div key={i} className="sep"><span className="label">{n[1]}</span></div>
+              ) : (
+                <button key={n[0]} className={page === n[0] ? 'active' : ''} onClick={() => go('/' + n[0])} title={n[2]}>
+                  <span className="ico">{n[1]}</span>
+                  <span className="label">{n[2]}</span>
+                  {n[0] === 'cards' && dueCards > 0 && <span className="badge">{dueCards}</span>}
+                </button>
+              ),
+            )}
+          </nav>
+          <button className="pin" onClick={togglePin} title={pinned ? 'Меню будет сворачиваться' : 'Меню будет всегда открыто'}>
+            <span className="ico">{pinned ? '📌' : '📍'}</span>
+            <span className="label">{pinned ? 'Открепить меню' : 'Закрепить меню'}</span>
+          </button>
+          <div className="aside-foot"><span className="label">MVP · прогресс хранится в браузере</span></div>
+        </aside>
+      </div>
       <main>
         {page === 'alphabet' ? <Alphabet />
           : page === 'songs' ? <Songs />

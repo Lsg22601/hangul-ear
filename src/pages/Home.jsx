@@ -51,7 +51,7 @@ export default function Home() {
             </div>
           ) : (s.cards || []).length === 0 ? (
             <div className="todo" onClick={() => go('/cards')}>
-              <span>🃏 Начать учить слова: начальный набор из 40 слов</span><span className="muted">→</span>
+              <span>🃏 Начать учить слова: выберите темы в карточках</span><span className="muted">→</span>
             </div>
           ) : null}
           <div className="todo" onClick={() => go('/alphabet')}>

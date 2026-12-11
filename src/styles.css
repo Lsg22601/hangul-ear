@@ -10,18 +10,40 @@ button { font-family: inherit; }
 code, .mono { font-family: Consolas, "Malgun Gothic", monospace; }
 code { background: var(--panel2); padding: 1px 6px; border-radius: 4px; font-size: 12px; }
 
-/* Боковое меню */
-aside { width: 230px; background: var(--panel); border-right: 1px solid var(--line); padding: 20px 14px; flex-shrink: 0;
-  position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; }
-.logo { font-size: 20px; font-weight: 700; margin: 0 8px 24px; cursor: pointer; }
-.logo span { color: var(--accent); }
-nav button { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; color: var(--muted);
-  padding: 10px 12px; border-radius: 8px; font-size: 14px; cursor: pointer; text-align: left; margin-bottom: 2px; }
-nav button:hover { background: var(--panel2); color: var(--text); }
+/* Боковое меню: на компьютере сворачивается до иконок и раскрывается при наведении */
+.side-wrap { width: 230px; flex-shrink: 0; position: sticky; top: 0; height: 100vh; z-index: 50; transition: width .2s ease; }
+aside { position: absolute; top: 0; left: 0; bottom: 0; width: 230px; background: var(--panel); border-right: 1px solid var(--line);
+  padding: 20px 12px; display: flex; flex-direction: column; overflow: hidden; transition: width .2s ease, box-shadow .2s ease; }
+.label { white-space: nowrap; transition: opacity .15s ease; }
+.logo { font-size: 20px; font-weight: 700; margin: 0 10px 24px; cursor: pointer; white-space: nowrap; }
+.logo-ear { color: var(--accent); }
+nav { flex: 1; overflow-y: auto; overflow-x: hidden; }
+nav button, aside .pin { display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: 0; color: var(--muted);
+  padding: 10px; border-radius: 8px; font-size: 14px; cursor: pointer; text-align: left; margin-bottom: 2px; position: relative; }
+nav button:hover, aside .pin:hover { background: var(--panel2); color: var(--text); }
 nav button.active { background: var(--panel2); color: var(--text); box-shadow: inset 3px 0 0 var(--accent); }
-nav .ico { width: 20px; text-align: center; }
-nav .sep { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #5c6275; margin: 18px 12px 6px; }
-.aside-foot { margin-top: auto; font-size: 11px; color: #5c6275; padding: 0 8px; }
+nav .ico, aside .pin .ico { width: 20px; flex-shrink: 0; text-align: center; }
+nav .sep { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #5c6275; margin: 14px 10px 6px;
+  padding-top: 8px; border-top: 1px solid transparent; transition: border-color .15s ease; }
+aside .pin { font-size: 13px; margin-top: 8px; }
+.aside-foot { font-size: 11px; color: #5c6275; padding: 6px 10px 0; }
+
+@media (hover: hover) and (min-width: 721px) {
+  .side-wrap:not(.pinned) { width: 64px; }
+  /* сворачивается с задержкой, чтобы меню не «мигало», если курсор случайно вышел за край */
+  .side-wrap:not(.pinned) aside { width: 64px; transition: width .2s ease .3s, box-shadow .2s ease .3s; }
+  .side-wrap:not(.pinned) .label { transition-delay: .25s; }
+  .side-wrap:not(.pinned) aside:hover, .side-wrap:not(.pinned) aside:has(:focus-visible) {
+    width: 230px; box-shadow: 10px 0 30px rgba(0, 0, 0, .5); transition-delay: .08s;
+  }
+  .side-wrap:not(.pinned) aside:hover .label, .side-wrap:not(.pinned) aside:has(:focus-visible) .label { transition-delay: .12s; }
+  .side-wrap:not(.pinned) aside:not(:hover):not(:has(:focus-visible)) .label { opacity: 0; }
+  .side-wrap:not(.pinned) aside:not(:hover):not(:has(:focus-visible)) .sep { border-top-color: var(--line); }
+  /* счётчик карточек в свёрнутом меню — маленький кружок на иконке */
+  .side-wrap:not(.pinned) aside:not(:hover):not(:has(:focus-visible)) .badge {
+    position: absolute; top: 3px; left: 24px; font-size: 10px; padding: 0 5px; line-height: 15px;
+  }
+}
 
 main { flex: 1; padding: 28px 36px; max-width: 1180px; min-width: 0; }
 h1 { font-size: 24px; margin: 0 0 4px; }
@@ -279,7 +301,9 @@ table.words td { vertical-align: top; padding: 8px; }
 }
 @media (max-width: 720px) {
   #root { flex-direction: column; }
-  aside { width: 100%; height: auto; position: static; }
+  .side-wrap { width: 100%; height: auto; position: static; }
+  aside { width: 100%; position: static; }
+  aside .pin { display: none; }
   .g3 { grid-template-columns: 1fr; }
   .opts { grid-template-columns: repeat(2, 1fr); }
 }
