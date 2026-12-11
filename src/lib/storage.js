@@ -45,7 +45,7 @@ export function update(mutator) {
   listeners.forEach((l) => l());
 }
 
-const fmtDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const fmtDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 function markActive(d) {
   const t = fmtDay(new Date());

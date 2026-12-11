@@ -1,4 +1,6 @@
-import { useStore, streak, lettersLearned, songStats, newLeftToday } from '../lib/storage';
+import { useStore, streak, lettersLearned, songStats, newLeftToday, fmtDay, cardKey, addCards } from '../lib/storage';
+import { TOPICS } from '../data/topicDecks';
+import { speak } from '../lib/tts';
 import { queueCounts } from '../lib/srs';
 import { go } from '../router';
 import { useAiSettings, hasKey, PROVIDERS } from '../lib/aiSettings';
@@ -20,10 +22,16 @@ export default function Home() {
       <h1>안녕하세요! 👋</h1>
       <p className="sub">Учим корейский на слух: алфавит, затем диктанты по песням</p>
 
-      <div className="grid g3">
+      <div className="grid g4">
         <div className="card">
           <div className="muted">Дней подряд</div>
           <div className="big">🔥 {streak(s)}</div>
+          <div className="muted">{streak(s) ? 'не прерывайте серию' : 'начните серию сегодня'}</div>
+        </div>
+        <div className="card" style={{ cursor: 'pointer' }} onClick={() => go('/cards')}>
+          <div className="muted">Слов в карточках</div>
+          <div className="big">{(s.cards || []).length}</div>
+          <div className="muted">{cardQ.due ? `к повторению: ${cardQ.due}` : `выучено: ${cardQ.mature}`}</div>
         </div>
         <div className="card">
           <div className="muted">Букв выучено</div>
@@ -90,6 +98,110 @@ export default function Home() {
           <div className="lyric"><span>🔒 6. Уроки грамматики</span><span className="tag v2">v2</span></div>
         </div>
       </div>
+
+      <div className="grid home-row" style={{ marginTop: 16 }}>
+        <WordOfDay cards={s.cards || []} />
+        <Activity s={s} />
+        <MySongs all={all} />
+      </div>
     </>
+  );
+}
+
+/* ---------- Слово дня ---------- */
+
+const dayHash = (str) => [...str].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 17);
+
+function WordOfDay({ cards }) {
+  const today = fmtDay(new Date());
+  const pool = cards.length >= 5 ? cards : TOPICS.flatMap((t) => t.words);
+  const w = pool[dayHash(today) % pool.length];
+  const inDeck = cards.some((c) => cardKey(c.ko) === cardKey(w.ko));
+  return (
+    <div className="card wod">
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <h3 style={{ margin: 0 }}>✨ Слово дня</h3>
+        <span className="muted">{cards.length >= 5 ? 'из ваших карточек' : 'из наборов слов'}</span>
+      </div>
+      <div className="wod-ko" onClick={() => speak(w.ko)} title="Послушать">{w.ko}</div>
+      {w.pron && <div className="muted">[{w.pron}]</div>}
+      <div className="wod-ru">{w.ru}</div>
+      {w.en && <div className="muted">{w.en}</div>}
+      {w.example && <div className="wod-ex" onClick={() => speak(w.example)}>🔊 {w.example}{w.exampleRu && <div className="muted">{w.exampleRu}</div>}</div>}
+      <div className="row" style={{ marginTop: 'auto', paddingTop: 12 }}>
+        <button className="btn sec sm" onClick={() => speak(w.ko)}>🔊 Послушать</button>
+        {inDeck
+          ? <span className="ok-msg" style={{ fontSize: 13 }}>✓ в карточках</span>
+          : <button className="btn sm" onClick={() => addCards([w])}>+ в карточки</button>}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Активность ---------- */
+
+const WD = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+
+function Activity({ s }) {
+  const days = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = fmtDay(d);
+    const c = s.cardDays?.[key];
+    days.push({ key, wd: WD[d.getDay()], date: d.getDate(), active: s.days.includes(key), reviews: c?.reviews || 0, today: i === 0 });
+  }
+  const max = Math.max(5, ...days.map((d) => d.reviews));
+  const activeN = days.filter((d) => d.active).length;
+  const reviews = days.reduce((a, d) => a + d.reviews, 0);
+  return (
+    <div className="card">
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <h3 style={{ margin: 0 }}>📅 Две недели</h3>
+        <span className="muted">занятий: {activeN} из 14 дней</span>
+      </div>
+      <div className="activity">
+        {days.map((d) => (
+          <div key={d.key} className={'act-day' + (d.active ? ' on' : '') + (d.today ? ' today' : '')}
+            title={`${d.key}: ${d.active ? 'занимались' : 'не занимались'}${d.reviews ? `, ответов по карточкам: ${d.reviews}` : ''}`}>
+            <div className="act-bar"><i style={{ height: `${d.active ? Math.max(12, (d.reviews / max) * 100) : 0}%` }} /></div>
+            <small>{d.wd}</small>
+            <small className="muted">{d.date}</small>
+          </div>
+        ))}
+      </div>
+      <div className="muted" style={{ marginTop: 8 }}>
+        Ответов по карточкам: {reviews}. Высота столбика — сколько карточек вы повторили в этот день.
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Мои песни ---------- */
+
+function MySongs({ all }) {
+  return (
+    <div className="card">
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <h3 style={{ margin: 0 }}>🎵 Мои песни</h3>
+        <button className="btn sec sm" onClick={() => go('/songs')}>+ Добавить</button>
+      </div>
+      <div style={{ marginTop: 8 }}>
+        {all.slice(0, 4).map(({ song, done, total, avg }) => (
+          <div key={song.id} className="home-song" onClick={() => go('/dictation/' + encodeURIComponent(song.id))}>
+            {song.videoId
+              ? <img src={`https://i.ytimg.com/vi/${song.videoId}/default.jpg`} alt="" loading="lazy" />
+              : <div className="thumb-tts">🔊</div>}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="ellipsis">{song.title}</div>
+              <div className="bar"><i style={{ width: `${(done / total) * 100}%` }} /></div>
+              <small className="muted">{done}/{total} строк{avg != null ? ` · точность ${Math.round(avg * 100)}%` : ''}</small>
+            </div>
+          </div>
+        ))}
+        {all.length === 0 && <div className="muted">Песен пока нет.</div>}
+        {all.length > 4 && <div className="muted" style={{ marginTop: 6 }}>и ещё {all.length - 4} в разделе «Мои песни»</div>}
+      </div>
+    </div>
   );
 }

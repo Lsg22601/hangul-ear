@@ -144,6 +144,8 @@ export default function Settings() {
         </div>
       </div>
 
+      <div className="settings-grid">
+      <div className="settings-col">
       <div className="card" style={{ marginTop: 16 }}>
         <h3>API-ключ {p.name}</h3>
         {key ? (
@@ -202,6 +204,8 @@ export default function Settings() {
       </div>
 
       <BaseUrlCard s={s} pid={pid} p={p} onChange={() => setStatus(null)} />
+      </div>
+      <div className="settings-col">
 
       <div className="card" style={{ marginTop: 16 }}>
         <h3>Модель {p.name}</h3>
@@ -247,6 +251,8 @@ export default function Settings() {
           ))}
           <li>Вставьте ключ в поле выше и нажмите «Сохранить».</li>
         </ol>
+      </div>
+      </div>
       </div>
 
       <div className="note">

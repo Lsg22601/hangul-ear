@@ -18,49 +18,55 @@ export default function Songs() {
       <h1>Мои песни</h1>
       <p className="sub">Вставьте ссылку на клип: сайт сам найдёт текст с таймингами, останется проверить и сохранить.</p>
 
-      {!editing && <button className="btn" onClick={() => setEditing({ mode: 'wizard' })}>+ Добавить песню</button>}
+      {!editing && s.songs.length === 0 && <button className="btn" onClick={() => setEditing({ mode: 'wizard' })}>+ Добавить песню</button>}
       {editing?.mode === 'wizard' && <SongWizard onDone={done} onAdvanced={() => setEditing({ mode: 'form' })} />}
       {editing?.mode === 'sync' && <SongWizard key={editing.song.id} initial={editing.song} onDone={done} />}
       {editing?.mode === 'form' && (
         <SongForm key={editing.song?.id || 'new'} initial={editing.song || null} onDone={done} />
       )}
 
-      <div className="card" style={{ marginTop: 16 }}>
-        {s.songs.length === 0 ? (
-          <div className="muted">Песен пока нет.</div>
-        ) : (
-          <table>
-            <thead>
-              <tr><th>Песня</th><th>Строк</th><th>Пройдено</th><th>Точность</th><th></th></tr>
-            </thead>
-            <tbody>
-              {s.songs.map((song) => {
-                const st = songStats(song);
-                return (
-                  <tr key={song.id}>
-                    <td>{song.source === 'youtube' ? '▶️' : '🔊'} {song.title}</td>
-                    <td>{st.total}</td>
-                    <td>
-                      <div className="bar" style={{ width: 120 }}><i style={{ width: `${(st.done / st.total) * 100}%` }} /></div>
-                      <small className="muted">{st.done}/{st.total}</small>
-                    </td>
-                    <td>{st.avg != null ? Math.round(st.avg * 100) + '%' : '—'}</td>
-                    <td className="actions">
-                      <button className="btn sm" onClick={() => go('/dictation/' + encodeURIComponent(song.id))}>Диктант</button>
-                      {song.source === 'youtube' && (
-                        <button className="btn sm sec" onClick={() => setEditing({ mode: 'sync', song })}>⏱ Тайминги</button>
-                      )}
-                      <button className="btn sm sec" onClick={() => setEditing({ mode: 'form', song })}>Изменить текст</button>
-                      <button className="btn sm sec" onClick={() => confirm('Сбросить прогресс по этой песне?') && resetSongProgress(song.id)}>Сбросить прогресс</button>
-                      <button className="btn sm sec danger" onClick={() => confirm(`Удалить «${song.title}»?`) && deleteSong(song.id)}>Удалить</button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
+      {s.songs.length === 0 ? (
+        <div className="card muted" style={{ marginTop: 16 }}>Песен пока нет.</div>
+      ) : (
+        <div className="song-grid">
+          {s.songs.map((song) => {
+            const st = songStats(song);
+            const open = () => go('/dictation/' + encodeURIComponent(song.id));
+            return (
+              <div key={song.id} className="song-tile">
+                <div className="song-cover" onClick={open} title="Открыть диктант">
+                  {song.videoId
+                    ? <img src={`https://i.ytimg.com/vi/${song.videoId}/mqdefault.jpg`} alt="" loading="lazy" />
+                    : <div className="cover-tts">🔊<small>озвучка голосом</small></div>}
+                  <span className="cover-play">▶</span>
+                  {st.done === st.total && <span className="cover-done">✓ пройдена</span>}
+                </div>
+                <div className="song-body">
+                  <div className="song-title" title={song.title}>{song.title}</div>
+                  <div className="bar"><i style={{ width: `${(st.done / st.total) * 100}%` }} /></div>
+                  <div className="muted" style={{ marginTop: 4 }}>
+                    {st.done}/{st.total} строк{st.avg != null ? ` · точность ${Math.round(st.avg * 100)}%` : ''}
+                  </div>
+                  <div className="row" style={{ gap: 6, marginTop: 10 }}>
+                    <button className="btn sm" onClick={open}>🎧 Диктант</button>
+                    {song.source === 'youtube' && (
+                      <button className="btn sm sec" onClick={() => setEditing({ mode: 'sync', song })} title="Поправить тайминги строк">⏱</button>
+                    )}
+                    <button className="btn sm sec" onClick={() => setEditing({ mode: 'form', song })} title="Изменить текст">✏️</button>
+                    <button className="btn sm sec" onClick={() => confirm('Сбросить прогресс по этой песне?') && resetSongProgress(song.id)} title="Сбросить прогресс">↺</button>
+                    <button className="btn sm sec danger" onClick={() => confirm(`Удалить «${song.title}»?`) && deleteSong(song.id)} title="Удалить песню">🗑</button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+          <button className="song-tile add-tile" onClick={() => { setEditing({ mode: 'wizard' }); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+            <span>＋</span>
+            <b>Добавить песню</b>
+            <small className="muted">ссылка на клип YouTube — остальное сайт найдёт сам</small>
+          </button>
+        </div>
+      )}
 
       <Backup />
     </>

@@ -47,22 +47,28 @@ aside .pin { font-size: 13px; margin-top: 8px; }
   }
 }
 
-main { flex: 1; padding: 28px 36px; max-width: 1180px; min-width: 0; }
-h1 { font-size: 24px; margin: 0 0 4px; }
-h3 { margin: 0 0 10px; font-size: 15px; }
-.sub { color: var(--muted); margin: 0 0 20px; font-size: 14px; }
+/* На больших мониторах интерфейс крупнее: --z — масштаб основной области */
+:root { --z: 1; }
+@media (min-width: 1440px) { :root { --z: 1.08; } }
+@media (min-width: 1680px) { :root { --z: 1.15; } }
+@media (min-width: 2100px) { :root { --z: 1.3; } }
+main { flex: 1; padding: 28px 36px; max-width: 1480px; margin: 0 auto; width: 100%; min-width: 0; zoom: var(--z); }
+h1 { font-size: 28px; margin: 0 0 6px; }
+h3 { margin: 0 0 10px; font-size: 16px; }
+.sub { color: var(--muted); margin: 0 0 22px; font-size: 15px; }
 .muted { color: var(--muted); font-size: 13px; }
 .warn { color: var(--warn); } .bad { color: var(--bad); }
 .ok-msg { color: var(--ok); font-size: 14px; }
 
 .grid { display: grid; gap: 16px; }
 .g3 { grid-template-columns: repeat(3, 1fr); }
+.g4 { grid-template-columns: repeat(4, 1fr); }
 .g2 { grid-template-columns: 1fr 1fr; }
 .dict-grid { grid-template-columns: minmax(0, 1fr) 260px; align-items: start; }
 .dict-grid.solo { grid-template-columns: minmax(0, 1fr); }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
 .card.inner { background: var(--panel2); margin-top: 12px; line-height: 1.7; }
-.big { font-size: 30px; font-weight: 700; }
+.big { font-size: 34px; font-weight: 700; margin: 4px 0 2px; }
 .bar { height: 8px; background: var(--panel2); border-radius: 4px; overflow: hidden; margin-top: 8px; }
 .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -164,7 +170,7 @@ kbd { display: inline-block; font-family: Consolas, monospace; font-size: 11px; 
 .keys-line { margin-top: 14px; font-size: 14px; line-height: 2.1; }
 .word-keys { margin-right: 14px; white-space: nowrap; }
 
-.lyrics-card { position: sticky; top: 20px; padding: 14px 12px; max-height: calc(100vh - 40px); display: flex; flex-direction: column; }
+.lyrics-card { position: sticky; top: 20px; padding: 14px 12px; max-height: calc(100vh / var(--z) - 40px); display: flex; flex-direction: column; }
 .lyrics-card .lyrics-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .lyrics-card h3 { margin: 0; font-size: 15px; }
 .lyrics-card .lyrics-list { overflow-y: auto; margin: 0 -4px; padding: 0 4px; }
@@ -245,6 +251,55 @@ table.words td { vertical-align: top; padding: 8px; }
 .review-done { text-align: center; padding: 40px 20px; }
 .review-done h2 { font-size: 20px; margin: 8px 0; }
 
+/* ---- настройки ИИ в две колонки на широком экране ---- */
+.settings-grid { display: grid; grid-template-columns: 1fr; gap: 0 16px; align-items: start; }
+@media (min-width: 1250px) { .settings-grid { grid-template-columns: 1fr 1fr; } }
+
+/* ---- песни плитками ---- */
+.song-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 16px; }
+.song-tile { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.song-cover { position: relative; aspect-ratio: 16/9; background: #000; cursor: pointer; overflow: hidden; }
+.song-cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s ease; }
+.song-cover:hover img { transform: scale(1.04); }
+.cover-tts { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  font-size: 34px; background: linear-gradient(135deg, #2b1830, #14203d); }
+.cover-tts small { font-size: 12px; color: var(--muted); }
+.cover-play { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 34px; color: #fff;
+  background: rgba(0, 0, 0, .35); opacity: 0; transition: opacity .2s ease; }
+.song-cover:hover .cover-play { opacity: 1; }
+.cover-done { position: absolute; top: 8px; left: 8px; background: var(--ok); color: #06210f; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+.song-body { padding: 12px 14px 14px; }
+.song-title { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.add-tile { align-items: center; justify-content: center; gap: 6px; min-height: 240px; cursor: pointer; color: var(--text);
+  border-style: dashed; background: transparent; font-family: inherit; font-size: 15px; padding: 20px; text-align: center; }
+.add-tile span { font-size: 40px; color: var(--accent); line-height: 1; }
+.add-tile:hover { border-color: var(--accent); background: var(--panel); }
+
+/* ---- главная: нижний ряд ---- */
+.home-row { grid-template-columns: 1fr 1.2fr 1fr; align-items: stretch; }
+.home-row > *, .grid > * { min-width: 0; }
+/* на ноутбуках: слово дня и песни рядом, активность — во всю ширину под ними */
+@media (max-width: 1250px) {
+  .home-row { grid-template-columns: 1fr 1fr; }
+  .home-row > :nth-child(2) { grid-column: 1 / -1; order: 3; }
+}
+.wod { display: flex; flex-direction: column; }
+.wod-ko { font-size: 44px; font-weight: 700; margin: 14px 0 2px; cursor: pointer; line-height: 1.15; word-break: keep-all; overflow-wrap: anywhere; }
+.wod-ru { font-size: 18px; margin-top: 6px; }
+.wod-ex { margin-top: 10px; font-size: 14px; cursor: pointer; background: var(--panel2); border-radius: 8px; padding: 8px 10px; }
+.activity { display: grid; grid-template-columns: repeat(14, 1fr); gap: 6px; margin-top: 16px; }
+.act-day { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; }
+.act-bar { width: 100%; height: 110px; background: var(--panel2); border-radius: 6px; display: flex; align-items: flex-end; overflow: hidden; }
+.act-bar i { display: block; width: 100%; background: linear-gradient(0deg, var(--accent), var(--accent2)); border-radius: 6px; }
+.act-day.today small:first-of-type { color: var(--accent); font-weight: 700; }
+.act-day:not(.on) .act-bar { opacity: .55; }
+.home-song { display: flex; gap: 12px; align-items: center; padding: 8px 6px; border-radius: 8px; cursor: pointer; }
+.home-song:hover { background: var(--panel2); }
+.home-song img, .home-song .thumb-tts { width: 64px; height: 48px; border-radius: 6px; object-fit: cover; flex-shrink: 0; }
+.home-song .thumb-tts { display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #2b1830, #14203d); font-size: 20px; }
+.home-song .bar { margin: 5px 0 2px; }
+.ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+
 /* ---- быстрое добавление слова ---- */
 .qa-input { flex: 1; min-width: 220px; margin-top: 0 !important; font-size: 16px; padding: 10px 12px; }
 .qa-result { margin-top: 12px; }
@@ -302,6 +357,7 @@ table.words td { vertical-align: top; padding: 8px; }
 
 @media (max-width: 1000px) {
   .dict-grid, .g2 { grid-template-columns: 1fr; }
+  .g4, .home-row { grid-template-columns: repeat(2, 1fr); }
   .lyrics-card { position: static; }
   main { padding: 20px; }
   .key { width: 40px; height: 46px; } .key .ko { font-size: 17px; } .key .lat, .key .sh { font-size: 9px; top: 2px; }
@@ -309,9 +365,33 @@ table.words td { vertical-align: top; padding: 8px; }
 }
 @media (max-width: 720px) {
   #root { flex-direction: column; }
-  .side-wrap { width: 100%; height: auto; position: static; }
-  aside { width: 100%; position: static; }
-  aside .pin { display: none; }
-  .g3 { grid-template-columns: 1fr; }
+  /* на телефоне меню — горизонтальная полоска сверху, прокручивается пальцем */
+  .side-wrap { width: 100%; height: auto; position: sticky; top: 0; }
+  aside { width: 100%; position: static; flex-direction: row; align-items: center; gap: 6px; padding: 8px 10px;
+    border-right: 0; border-bottom: 1px solid var(--line); }
+  .logo { margin: 0 4px; font-size: 18px; }
+  nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  nav::-webkit-scrollbar { display: none; }
+  nav button { width: auto; flex-shrink: 0; margin: 0; padding: 8px 10px; white-space: nowrap; gap: 6px; font-size: 13px; }
+  nav button.active { box-shadow: inset 0 -2px 0 var(--accent); }
+  nav .sep, .aside-foot, aside .pin { display: none; }
+  main { padding: 16px 14px; }
+  h1 { font-size: 23px; }
+  .g3, .home-row { grid-template-columns: 1fr; }
+  .g4 { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .big { font-size: 26px; }
+  .home-row > :nth-child(2) { grid-column: auto; }
   .opts { grid-template-columns: repeat(2, 1fr); }
+  .sync-row { flex-wrap: wrap; }
+  .sync-row .k-edit { flex-basis: 100%; order: 5; }
+  .providers { grid-template-columns: 1fr; }
+  .grades { grid-template-columns: repeat(2, 1fr); }
+  .wiz-steps { display: none; }
+  /* клавиатура: 10 клавиш в ряд помещаются в ширину экрана */
+  .kb-row { gap: 3px; }
+  .key, .kb-small .key { width: calc((100vw - 92px) / 10); height: 42px; border-radius: 6px; }
+  .key .ko, .kb-small .key .ko { font-size: 15px; }
+  .key .lat, .key .sh, .kb-small .key .lat, .kb-small .key .sh { font-size: 8px; top: 1px; }
+  .key .lat { left: 3px; } .key .sh { right: 3px; }
+  .card { padding: 14px; }
 }
