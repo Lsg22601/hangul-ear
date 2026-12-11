@@ -29,12 +29,14 @@ aside .pin { font-size: 13px; margin-top: 8px; }
 .aside-foot { font-size: 11px; color: #5c6275; padding: 6px 10px 0; }
 
 @media (hover: hover) and (min-width: 721px) {
-  .side-wrap:not(.pinned) { width: 64px; }
-  /* сворачивается с задержкой, чтобы меню не «мигало», если курсор случайно вышел за край */
-  .side-wrap:not(.pinned) aside { width: 64px; transition: width .2s ease .3s, box-shadow .2s ease .3s; }
+  /* Меню раскрывается вместе со страницей: контент плавно сдвигается вправо.
+     Сворачивается с задержкой, чтобы не «мигать», если курсор случайно вышел за край */
+  .side-wrap:not(.pinned) { width: 64px; transition: width .22s ease .3s; }
+  .side-wrap:not(.pinned) aside { width: 64px; transition: width .22s ease .3s; }
   .side-wrap:not(.pinned) .label { transition-delay: .25s; }
+  .side-wrap:not(.pinned):hover, .side-wrap:not(.pinned):has(:focus-visible),
   .side-wrap:not(.pinned) aside:hover, .side-wrap:not(.pinned) aside:has(:focus-visible) {
-    width: 230px; box-shadow: 10px 0 30px rgba(0, 0, 0, .5); transition-delay: .08s;
+    width: 230px; transition-delay: .08s;
   }
   .side-wrap:not(.pinned) aside:hover .label, .side-wrap:not(.pinned) aside:has(:focus-visible) .label { transition-delay: .12s; }
   .side-wrap:not(.pinned) aside:not(:hover):not(:has(:focus-visible)) .label { opacity: 0; }
@@ -56,7 +58,8 @@ h3 { margin: 0 0 10px; font-size: 15px; }
 .grid { display: grid; gap: 16px; }
 .g3 { grid-template-columns: repeat(3, 1fr); }
 .g2 { grid-template-columns: 1fr 1fr; }
-.dict-grid { grid-template-columns: 1.6fr 1fr; align-items: start; }
+.dict-grid { grid-template-columns: minmax(0, 1fr) 260px; align-items: start; }
+.dict-grid.solo { grid-template-columns: minmax(0, 1fr); }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
 .card.inner { background: var(--panel2); margin-top: 12px; line-height: 1.7; }
 .big { font-size: 30px; font-weight: 700; }
@@ -161,7 +164,12 @@ kbd { display: inline-block; font-family: Consolas, monospace; font-size: 11px; 
 .keys-line { margin-top: 14px; font-size: 14px; line-height: 2.1; }
 .word-keys { margin-right: 14px; white-space: nowrap; }
 
-.lyrics-card { position: sticky; top: 20px; }
+.lyrics-card { position: sticky; top: 20px; padding: 14px 12px; max-height: calc(100vh - 40px); display: flex; flex-direction: column; }
+.lyrics-card .lyrics-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lyrics-card h3 { margin: 0; font-size: 15px; }
+.lyrics-card .lyrics-list { overflow-y: auto; margin: 0 -4px; padding: 0 4px; }
+.lyrics-card .lyric { padding: 6px 4px; font-size: 14px; gap: 8px; }
+.lyrics-card .lyric .t { width: 34px; font-size: 11px; }
 .lyric { display: flex; gap: 10px; align-items: center; padding: 9px 4px; border-bottom: 1px solid var(--line); font-size: 15px; cursor: pointer; border-radius: 4px; }
 .lyric:last-child { border: 0; }
 .lyric:hover { background: var(--panel2); }

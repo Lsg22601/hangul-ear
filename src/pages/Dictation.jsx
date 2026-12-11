@@ -9,6 +9,7 @@ import AiPanel from '../components/AiPanel';
 import { go } from '../router';
 
 const RATES = [1, 0.75, 0.5];
+const LYRICS_KEY = 'hangul-ear-lyrics-open';
 
 export default function Dictation({ songId }) {
   const s = useStore();
@@ -43,6 +44,20 @@ function DictationInner({ song }) {
   const playerRef = useRef(null);
   const inputRef = useRef(null);
   const interacted = useRef(false);
+  const listRef = useRef(null);
+  const [lyricsOpen, setLyricsOpen] = useState(() => localStorage.getItem(LYRICS_KEY) !== '0');
+  const toggleLyrics = (v) => { localStorage.setItem(LYRICS_KEY, v ? '1' : '0'); setLyricsOpen(v); };
+
+  // текущая строка всегда видна в списке текста
+  useEffect(() => {
+    const list = listRef.current;
+    const el = list?.querySelector(`[data-i="${idx}"]`);
+    if (!list || !el) return;
+    const top = el.offsetTop - list.offsetTop;
+    if (top < list.scrollTop || top + el.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTo({ top: top - list.clientHeight / 2 + el.offsetHeight / 2, behavior: 'smooth' });
+    }
+  }, [idx, lyricsOpen]);
 
   const line = song.lines[idx];
   const prog = song.progress?.[idx] || {};
@@ -127,7 +142,10 @@ function DictationInner({ song }) {
             {stats.avg != null && ` · средняя точность ${Math.round(stats.avg * 100)}%`}
           </p>
         </div>
-        <button className="btn sec sm" onClick={() => go('/songs')}>← Все песни</button>
+        <div className="row">
+          {!lyricsOpen && <button className="btn sec sm" onClick={() => toggleLyrics(true)}>📜 Показать текст песни</button>}
+          <button className="btn sec sm" onClick={() => go('/songs')}>← Все песни</button>
+        </div>
       </div>
 
       {allDone && (
@@ -137,7 +155,7 @@ function DictationInner({ song }) {
         </div>
       )}
 
-      <div className="grid dict-grid">
+      <div className={'grid dict-grid' + (lyricsOpen ? '' : ' solo')}>
         <div>
           <SegmentPlayer ref={playerRef} song={song} />
 
@@ -245,21 +263,28 @@ function DictationInner({ song }) {
           )}
         </div>
 
-        <div className="card lyrics-card">
-          <h3>Текст песни</h3>
-          <div className="muted" style={{ marginBottom: 8 }}>Непройденные строки скрыты</div>
-          {song.lines.map((l, i) => {
-            const p = song.progress?.[i] || {};
-            const open = p.solved || p.revealed;
-            return (
-              <div key={i} className={'lyric' + (i === idx ? ' active' : '') + (open ? '' : ' hidden')} onClick={() => setIdx(i)}>
-                <span className="t">{song.source === 'youtube' ? fmtTime(l.start) : i + 1}</span>
-                <span className="k">{open ? l.ko : i === idx ? '▶ ? ? ?' : l.ko.replace(/[^\s]/g, '•')}</span>
-                {p.solved && <span className="ok-dot">✓</span>}
-              </div>
-            );
-          })}
-        </div>
+        {lyricsOpen && (
+          <div className="card lyrics-card">
+            <div className="lyrics-head">
+              <h3>Текст песни</h3>
+              <button className="btn sec xs" onClick={() => toggleLyrics(false)} title="Скрыть текст: больше места для плеера">⇥ Скрыть</button>
+            </div>
+            <div className="muted" style={{ margin: '4px 0 8px' }}>Непройденные строки скрыты</div>
+            <div className="lyrics-list" ref={listRef}>
+              {song.lines.map((l, i) => {
+                const p = song.progress?.[i] || {};
+                const open = p.solved || p.revealed;
+                return (
+                  <div key={i} data-i={i} className={'lyric' + (i === idx ? ' active' : '') + (open ? '' : ' hidden')} onClick={() => setIdx(i)}>
+                    <span className="t">{song.source === 'youtube' ? fmtTime(l.start) : i + 1}</span>
+                    <span className="k">{open ? l.ko : i === idx ? '▶ ? ? ?' : l.ko.replace(/[^\s]/g, '•')}</span>
+                    {p.solved && <span className="ok-dot">✓</span>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </>
   );
