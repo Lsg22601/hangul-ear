@@ -1,6 +1,6 @@
 // Слова по темам: готовые наборы порциями + подбор новых слов с ИИ на любую тему.
 import { useMemo, useState } from 'react';
-import { addCards, cardKey } from '../lib/storage';
+import { addCards, cardKey, deleteCards } from '../lib/storage';
 import { useAiSettings, hasKey, PROVIDERS } from '../lib/aiSettings';
 import { speak } from '../lib/tts';
 import { TOPICS } from '../data/topicDecks';
@@ -20,6 +20,22 @@ export default function TopicDecks({ cards, newPerDay }) {
     setMsg(n
       ? { icon: topic.icon, text: `«${topic.name}»: добавлено слов: ${n}. Новые слова приходят в повторение по ${newPerDay} в день.` }
       : { text: 'Эти слова уже есть в колоде.' });
+  };
+
+  // убрать тему из колоды: её слова и слова, которые ИИ подобрал на эту тему
+  const topicCards = (t) => {
+    const words = new Set(t.words.map((w) => cardKey(w.ko)));
+    return cards.filter((c) => words.has(cardKey(c.ko)) || (c.source?.topic === t.id && t.id !== 'basic'));
+  };
+  const remove = (t) => {
+    const list = topicCards(t);
+    if (!list.length) return;
+    const learned = list.filter((c) => c.srs?.state !== 'new').length;
+    const n = list.length;
+    const warn = learned ? `\n\nПрогресс по ${learned} ${plural(learned, ['слову', 'словам', 'словам'])}, которые вы уже учите, тоже пропадёт.` : '';
+    if (!confirm(`Убрать из карточек тему «${t.name}» — ${n} ${plural(n, ['слово', 'слова', 'слов'])}?${warn}\n\nТему можно будет добавить снова, но учить её придётся заново.`)) return;
+    deleteCards(list.map((c) => c.id));
+    setMsg({ icon: 'trash', text: `«${t.name}»: убрано из колоды слов: ${n}.` });
   };
 
   const openTopic = TOPICS.find((t) => t.id === open);
@@ -56,6 +72,9 @@ export default function TopicDecks({ cards, newPerDay }) {
                   <span className="ok-msg" style={{ fontSize: 13 }}><Icon name="check" />все в колоде</span>
                 )}
                 <button className="btn sm sec" title="Подобрать ещё слова с ИИ" onClick={() => { setAiTopic(t.name); setAiFocus((x) => x + 1); }}><Icon name="sparkles" solo /></button>
+                {topicCards(t).length > 0 && (
+                  <button className="btn sm sec danger topic-trash" title="Убрать тему из колоды" aria-label={`Убрать тему «${t.name}» из колоды`} onClick={() => remove(t)}><Icon name="trash" solo /></button>
+                )}
               </div>
             </div>
           );
@@ -199,3 +218,8 @@ function AiWords({ cards, initialTopic, autoFocus, onAdded }) {
     </div>
   );
 }
+
+const plural = (n, [one, few, many]) => {
+  const m10 = n % 10, m100 = n % 100;
+  return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;
+};
