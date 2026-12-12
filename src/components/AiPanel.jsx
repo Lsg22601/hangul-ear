@@ -3,24 +3,9 @@ import Icon from './Icon';
 import { useAiSettings, hasKey, modelLabel, PROVIDERS } from '../lib/aiSettings';
 import { saveLineProgress, useStore, addCards, cardKey } from '../lib/storage';
 import { go } from '../router';
+import { wordToCard } from '../lib/songWords';
 
 const scoreCls = (n) => (n >= 8 ? 'ok-msg' : n >= 5 ? 'warn' : 'bad');
-
-/** Карточка из слова ИИ-разбора: на лицевой стороне словарная форма, пример — сама строка песни */
-function wordToCard(w, line, ai, song) {
-  const base = (w.base_form || '').split(/[\s(,/]/)[0].trim();
-  const ko = /[가-힣]/.test(base) ? base : w.word;
-  return {
-    ko,
-    ru: w.meaning_ru,
-    en: w.meaning_en,
-    pron: ko === w.word ? w.pronunciation : '',
-    example: line.ko,
-    exampleRu: ai.translation_ru,
-    note: w.grammar ? `${w.word}: ${w.grammar}` : '',
-    source: { songId: song.id, songTitle: song.title },
-  };
-}
 
 /** Разбор строки и проверка перевода от ИИ. Результат хранится в прогрессе строки. */
 export default function AiPanel({ song, idx, ru, en, onSaveTranslation }) {

@@ -21,7 +21,7 @@ export default function DiffView({ result, maxNotes = 4 }) {
           ),
         )}
       </div>
-      {mistakes.length > 0 && (
+      {mistakes.length > 0 && maxNotes > 0 && (
         <div className="mistakes">
           {mistakes.slice(0, maxNotes).map((c, i) => (
             <div key={i}>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRoute, go } from './router';
 import Home from './pages/Home';
 import Alphabet from './pages/Alphabet';
@@ -6,33 +6,53 @@ import Songs from './pages/Songs';
 import Dictation from './pages/Dictation';
 import Settings from './pages/Settings';
 import Cards from './pages/Cards';
+import Reading from './pages/Reading';
+import Grammar from './pages/Grammar';
+import Karaoke from './pages/Karaoke';
+import Stats from './pages/Stats';
 import Icon from './components/Icon';
+import HotkeyHelp from './components/HotkeyHelp';
 import { useStore, newLeftToday } from './lib/storage';
 import { queueCounts } from './lib/srs';
 
-const NAV = [
-  ['home', 'home', 'Главная'],
-  ['sep', 'Учёба'],
-  ['alphabet', 'alphabet', 'Алфавит и раскладка'],
-  ['cards', 'cards', 'Карточки слов'],
-  ['sep', 'Песни'],
-  ['songs', 'music', 'Мои песни'],
-  ['dictation', 'headphones', 'Диктант'],
-  ['sep', 'Ассистент'],
-  ['settings', 'bot', 'Настройки ИИ'],
-];
+import { NAV, PAGES } from './nav';
 
 const PIN_KEY = 'hangul-ear-menu-pinned';
+const THEME_KEY = 'hangul-ear-theme';
 
 export default function App() {
   const { page, param } = useRoute();
   const s = useStore();
   const dueCards = queueCounts(s.cards || [], newLeftToday(s)).due;
   const [pinned, setPinned] = useState(() => localStorage.getItem(PIN_KEY) === '1');
+  const [theme, setTheme] = useState(() => localStorage.getItem(THEME_KEY) || 'dark');
+  const [help, setHelp] = useState(false);
   const togglePin = () => {
     localStorage.setItem(PIN_KEY, pinned ? '0' : '1');
     setPinned(!pinned);
   };
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem(THEME_KEY, theme);
+  }, [theme]);
+
+  // общие горячие клавиши: ? — подсказка, Alt+1…9 — разделы
+  useEffect(() => {
+    const onKey = (e) => {
+      const typing = e.target.closest?.('input, textarea, select, [contenteditable]');
+      if (e.key === 'Escape' && help) { setHelp(false); return; }
+      if (typing) return;
+      if (e.key === '?' || (e.key === '/' && e.shiftKey) || (e.code === 'Slash' && e.shiftKey)) { e.preventDefault(); setHelp((h) => !h); return; }
+      if (e.altKey && /^Digit[1-9]$/.test(e.code)) {
+        const p = PAGES[Number(e.code.slice(5)) - 1];
+        if (p) { e.preventDefault(); go('/' + p[0]); }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [help]);
+
   return (
     <>
       <div className={'side-wrap' + (pinned ? ' pinned' : '')}>
@@ -53,6 +73,14 @@ export default function App() {
               ),
             )}
           </nav>
+          <button className="pin theme-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} title="Сменить тему">
+            <span className="ico"><Icon name={theme === 'dark' ? 'sun' : 'moon'} /></span>
+            <span className="label">{theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}</span>
+          </button>
+          <button className="pin" onClick={() => setHelp(true)} title="Горячие клавиши (?)">
+            <span className="ico"><Icon name="help" /></span>
+            <span className="label">Горячие клавиши <kbd>?</kbd></span>
+          </button>
           <button className="pin" onClick={togglePin} title={pinned ? 'Меню будет сворачиваться' : 'Меню будет всегда открыто'}>
             <span className="ico"><Icon name={pinned ? 'pin' : 'pinOff'} /></span>
             <span className="label">{pinned ? 'Открепить меню' : 'Закрепить меню'}</span>
@@ -64,10 +92,15 @@ export default function App() {
         {page === 'alphabet' ? <Alphabet />
           : page === 'songs' ? <Songs />
           : page === 'dictation' ? <Dictation songId={param} />
+          : page === 'karaoke' ? <Karaoke songId={param} />
           : page === 'settings' ? <Settings />
           : page === 'cards' ? <Cards />
+          : page === 'reading' ? <Reading rule={param} />
+          : page === 'grammar' ? <Grammar lesson={param} />
+          : page === 'stats' ? <Stats />
           : <Home />}
       </main>
+      {help && <HotkeyHelp page={page} onClose={() => setHelp(false)} />}
     </>
   );
 }

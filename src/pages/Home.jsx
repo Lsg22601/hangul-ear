@@ -1,4 +1,5 @@
-import { useStore, streak, lettersLearned, songStats, newLeftToday, fmtDay, cardKey, addCards } from '../lib/storage';
+import { useStore, streak, lettersLearned, songStats, newLeftToday, fmtDay, cardKey, addCards, dayPoints, dailyGoal, lessonDone } from '../lib/storage';
+import { LESSONS } from '../data/grammar';
 import { TOPICS } from '../data/topicDecks';
 import { speak } from '../lib/tts';
 import { queueCounts } from '../lib/srs';
@@ -17,6 +18,10 @@ export default function Home() {
   const avg = accs.length ? Math.round((accs.reduce((a, x) => a + x.avg, 0) / accs.length) * 100) : null;
   const nextSong = all.find((x) => x.done < x.total);
   const alphabetDone = learned >= 24;
+  const goal = dailyGoal(s);
+  const todayPts = dayPoints(s, fmtDay(new Date()));
+  const nextLesson = LESSONS.find((l) => !lessonDone(s.grammar?.[l.id]));
+  const lessonsDone = LESSONS.length - LESSONS.filter((l) => !lessonDone(s.grammar?.[l.id])).length;
 
   return (
     <>
@@ -28,6 +33,10 @@ export default function Home() {
           <div className="muted">Дней подряд</div>
           <div className="big"><Icon name="flame" />{streak(s)}</div>
           <div className="muted">{streak(s) ? 'не прерывайте серию' : 'начните серию сегодня'}</div>
+          <div className="goal-mini" onClick={() => go('/stats')} title="Цель на день — в статистике">
+            <div className="bar"><i style={{ width: `${Math.min(100, (todayPts / goal) * 100)}%` }} /></div>
+            <small className="muted">цель дня: {todayPts} / {goal} очков{todayPts >= goal ? ' — выполнена!' : ''}</small>
+          </div>
         </div>
         <div className="card" style={{ cursor: 'pointer' }} onClick={() => go('/cards')}>
           <div className="muted">Слов в карточках</div>
@@ -72,6 +81,11 @@ export default function Home() {
               <span className="muted">{nextSong.done}/{nextSong.total}</span>
             </div>
           )}
+          {nextLesson && (
+            <div className="todo" onClick={() => go('/grammar/' + nextLesson.id)}>
+              <span><Icon name="grammar" />Урок: {nextLesson.title}</span><span className="muted">~7 мин</span>
+            </div>
+          )}
           <div className="todo" onClick={() => go('/songs')}>
             <span><Icon name="music" />Добавить свою песню с YouTube</span><span className="muted">→</span>
           </div>
@@ -96,7 +110,14 @@ export default function Home() {
             <span><Icon name={cardQ.mature > 0 ? 'play' : 'hourglass'} />5. Карточки слов</span>
             <span className="muted">{(s.cards || []).length ? `слов ${(s.cards || []).length}, выучено ${cardQ.mature}` : 'начать →'}</span>
           </div>
-          <div className="lyric"><span><Icon name="lock" />6. Уроки грамматики</span><span className="tag v2">v2</span></div>
+          <div className="lyric" style={{ cursor: 'pointer' }} onClick={() => go('/reading')}>
+            <span><Icon name="reading" />6. Правила чтения</span>
+            <span className="muted">как слова звучат →</span>
+          </div>
+          <div className="lyric" style={{ cursor: 'pointer' }} onClick={() => go(nextLesson ? '/grammar/' + nextLesson.id : '/grammar')}>
+            <span><Icon name={lessonsDone === LESSONS.length ? 'ok' : lessonsDone ? 'play' : 'hourglass'} />7. Уроки грамматики</span>
+            <span className="muted">{lessonsDone}/{LESSONS.length}</span>
+          </div>
         </div>
       </div>
 

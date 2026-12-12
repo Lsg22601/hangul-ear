@@ -7,6 +7,11 @@ import SegmentPlayer from '../components/SegmentPlayer';
 import DiffView from '../components/DiffView';
 import AiPanel from '../components/AiPanel';
 import Icon from '../components/Icon';
+import SpeakCheck from '../components/SpeakCheck';
+import { ReadingLine } from '../components/Pronunciation';
+import { pronounce } from '../lib/pronounce';
+import { songKnowledge } from '../lib/songWords';
+import SongWords from '../components/SongWords';
 import { go } from '../router';
 
 const RATES = [1, 0.75, 0.5];
@@ -42,6 +47,7 @@ function DictationInner({ song }) {
   const [showRef, setShowRef] = useState(false);
   const [ru, setRu] = useState('');
   const [en, setEn] = useState('');
+  const [phonetic, setPhonetic] = useState(false);
   const playerRef = useRef(null);
   const inputRef = useRef(null);
   const interacted = useRef(false);
@@ -65,6 +71,8 @@ function DictationInner({ song }) {
   const finished = !!(prog.solved || prog.revealed);
   const stats = songStats(song);
   const allDone = stats.done === stats.total;
+  const store = useStore();
+  const know = songKnowledge(song, store.cards || []);
 
   const play = (r = rate) => {
     interacted.current = true;
@@ -76,6 +84,7 @@ function DictationInner({ song }) {
     const p = song.progress?.[idx] || {};
     setInput(p.solved || p.revealed ? line.ko : '');
     setResult(p.solved || p.revealed ? compareLine(line.ko, line.ko) : null);
+    setPhonetic(false);
     setHints(0);
     setShowRef(false);
     setRu(p.userRu || '');
@@ -100,6 +109,8 @@ function DictationInner({ song }) {
     if (!input.trim()) return play();
     const r = compareLine(line.ko, input);
     setResult(r);
+    // написано «на слух»: так строка звучит, но пишется иначе
+    setPhonetic(!r.perfect && compareLine(pronounce(line.ko).said, input).accuracy > r.accuracy + 0.05);
     saveLineProgress(song.id, idx, {
       best: Math.max(prog.best ?? 0, r.accuracy),
       attempts: (prog.attempts || 0) + 1,
@@ -141,10 +152,12 @@ function DictationInner({ song }) {
           <p className="sub">
             Строка {idx + 1} из {song.lines.length} · пройдено {stats.done}
             {stats.avg != null && ` · средняя точность ${Math.round(stats.avg * 100)}%`}
+            {know.total > 0 && <> · <span title="Доля слов песни, которые есть у вас в карточках и уже изучаются">знакомых слов {know.pct}%</span></>}
           </p>
         </div>
         <div className="row">
           {!lyricsOpen && <button className="btn sec sm" onClick={() => toggleLyrics(true)}><Icon name="lyrics" />Показать текст песни</button>}
+          <button className="btn sec sm" onClick={() => go('/karaoke/' + encodeURIComponent(song.id))}><Icon name="karaoke" />Караоке</button>
           <button className="btn sec sm" onClick={() => go('/songs')}>← Все песни</button>
         </div>
       </div>
@@ -217,11 +230,18 @@ function DictationInner({ song }) {
             {result && !finished && (
               <>
                 <div className="acc">Точность: <b>{Math.round(result.accuracy * 100)}%</b></div>
+                {phonetic && (
+                  <div className="note info" style={{ margin: '8px 0' }}>
+                    <Icon name="reading" />Вы записали так, как строка <b>звучит</b>, а пишется она иначе. Это правила чтения:
+                    например, 별이 читается [벼리]. <a href="#/reading">Подробнее о правилах</a>
+                  </div>
+                )}
                 <DiffView result={result} />
                 <div className="muted">Исправьте ошибки и проверьте снова. Наведите на слог, чтобы увидеть свой вариант.</div>
               </>
             )}
             {finished && (
+              <>
               <div className="keys-line">
                 <b>Как набрать:</b>{' '}
                 {line.ko.split(/\s+/).map((w, i) => (
@@ -230,6 +250,9 @@ function DictationInner({ song }) {
                   </span>
                 ))}
               </div>
+              <ReadingLine text={line.ko} />
+              <div style={{ marginTop: 10 }}><SpeakCheck target={line.ko} label="Произнести строку" /></div>
+              </>
             )}
           </div>
 
@@ -287,6 +310,7 @@ function DictationInner({ song }) {
           </div>
         )}
       </div>
+      <div style={{ marginTop: 16 }}><SongWords song={song} /></div>
     </>
   );
 }

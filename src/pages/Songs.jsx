@@ -7,6 +7,7 @@ import { parseVideoId } from '../lib/youtube';
 import { go } from '../router';
 import SongWizard from '../components/SongWizard';
 import Icon from '../components/Icon';
+import { songKnowledge } from '../lib/songWords';
 
 export default function Songs() {
   const s = useStore();
@@ -32,6 +33,7 @@ export default function Songs() {
         <div className="song-grid">
           {s.songs.map((song) => {
             const st = songStats(song);
+            const know = songKnowledge(song, s.cards || []);
             const open = () => go('/dictation/' + encodeURIComponent(song.id));
             return (
               <div key={song.id} className="song-tile">
@@ -47,9 +49,11 @@ export default function Songs() {
                   <div className="bar"><i style={{ width: `${(st.done / st.total) * 100}%` }} /></div>
                   <div className="muted" style={{ marginTop: 4 }}>
                     {st.done}/{st.total} строк{st.avg != null ? ` · точность ${Math.round(st.avg * 100)}%` : ''}
+                    {know.total > 0 && ` · знакомых слов ${know.pct}%`}
                   </div>
                   <div className="row" style={{ gap: 6, marginTop: 10 }}>
                     <button className="btn sm" onClick={open}><Icon name="headphones" />Диктант</button>
+                    <button className="btn sm sec" onClick={() => go('/karaoke/' + encodeURIComponent(song.id))} title="Караоке: песня целиком с подсветкой строк"><Icon name="karaoke" solo /></button>
                     {song.source === 'youtube' && (
                       <button className="btn sm sec" onClick={() => setEditing({ mode: 'sync', song })} title="Поправить тайминги строк"><Icon name="timer" solo /></button>
                     )}

@@ -10,6 +10,7 @@ import { speak } from '../lib/tts';
 import DiffView from '../components/DiffView';
 import TopicDecks from '../components/TopicDecks';
 import Icon from '../components/Icon';
+import SpeakCheck from '../components/SpeakCheck';
 import { useAiSettings, hasKey } from '../lib/aiSettings';
 import { go } from '../router';
 
@@ -73,7 +74,7 @@ export default function Cards() {
           </div>
           <div className="row">
             <span className="muted">Режим:</span>
-            {[['recognize', '한 → перевод'], ['type', 'перевод → 한'], ['mix', 'вперемешку']].map(([v, t]) => (
+            {[['recognize', '한 → перевод'], ['type', 'перевод → 한'], ['listen', 'на слух'], ['mix', 'вперемешку']].map(([v, t]) => (
               <button key={v} className={'chip' + (cfg.mode === v ? ' on' : '')} onClick={() => setCardSettings({ mode: v })}>{t}</button>
             ))}
           </div>
@@ -111,6 +112,7 @@ export default function Cards() {
 /* ---------- Повторение ---------- */
 
 const hashId = (id) => [...(id || '')].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+const MIX = ['recognize', 'type', 'listen'];
 
 function Review({ onExit }) {
   const s = useStore();
@@ -125,7 +127,7 @@ function Review({ onExit }) {
   const inputRef = useRef(null);
 
   const card = s.cards.find((c) => c.id === curId) || null;
-  const mode = cfg.mode === 'mix' ? (hashId(curId) % 2 ? 'type' : 'recognize') : cfg.mode;
+  const mode = cfg.mode === 'mix' ? MIX[hashId(curId) % 3] : cfg.mode;
   const q = queueCounts(s.cards, newLeftToday(s));
 
   const advance = (aheadFlag = ahead, skipId = null) => {
@@ -145,12 +147,13 @@ function Review({ onExit }) {
   useEffect(() => {
     if (!card) return;
     if (mode === 'recognize' && cfg.autoplay) speak(card.ko);
-    if (mode === 'type') setTimeout(() => inputRef.current?.focus(), 50);
+    if (mode === 'listen') speak(card.ko);
+    if (mode === 'type' || mode === 'listen') setTimeout(() => inputRef.current?.focus(), 50);
   }, [curId]);
 
   const reveal = () => {
     setRevealed(true);
-    if (mode === 'type' || !cfg.autoplay) speak(card.ko);
+    if (mode !== 'recognize' || !cfg.autoplay) speak(card.ko);
   };
 
   const check = () => {
@@ -227,7 +230,7 @@ function Review({ onExit }) {
         <div className="fc-tags">
           {isNew && <span className="tag v2">новое слово</span>}
           {card.srs.state === 'relearning' && <span className="tag warn-tag">забытое</span>}
-          <span className="muted">{mode === 'recognize' ? 'Вспомните перевод' : 'Напишите по-корейски'}</span>
+          <span className="muted">{mode === 'recognize' ? 'Вспомните перевод' : mode === 'listen' ? 'Напишите, что слышите' : 'Напишите по-корейски'}</span>
         </div>
 
         {mode === 'recognize' ? (
@@ -237,8 +240,17 @@ function Review({ onExit }) {
           </div>
         ) : (
           <div className="fc-front">
-            <div className="fc-ru">{card.ru || card.en}</div>
-            {card.ru && card.en && <div className="muted">{card.en}</div>}
+            {mode === 'listen' ? (
+              <>
+                <button className="speak-btn" onClick={() => { speak(card.ko); inputRef.current?.focus(); }} title="Послушать ещё раз"><Icon name="speaker" plain solo /></button>
+                <div className="muted">Послушайте и напишите слово хангылем. Esc — послушать ещё раз.</div>
+              </>
+            ) : (
+              <>
+                <div className="fc-ru">{card.ru || card.en}</div>
+                {card.ru && card.en && <div className="muted">{card.en}</div>}
+              </>
+            )}
             <input
               ref={inputRef}
               className="big-input fc-input"
@@ -246,22 +258,25 @@ function Review({ onExit }) {
               value={input}
               disabled={revealed}
               onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); check(); } }}
-              placeholder="печатайте на корейской раскладке…"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); check(); }
+                if (e.key === 'Escape') { e.preventDefault(); speak(card.ko); }
+              }}
+              placeholder={mode === 'listen' ? 'что вы слышите…' : 'печатайте на корейской раскладке…'}
             />
           </div>
         )}
 
         {!revealed ? (
           <div className="row" style={{ justifyContent: 'center', marginTop: 18 }}>
-            <button className="btn" onClick={mode === 'type' ? check : reveal}>
-              {mode === 'type' ? 'Проверить (Enter)' : 'Показать ответ (пробел)'}
+            <button className="btn" onClick={mode === 'recognize' ? reveal : check}>
+              {mode !== 'recognize' ? 'Проверить (Enter)' : 'Показать ответ (пробел)'}
             </button>
           </div>
         ) : (
           <>
             <div className="fc-back">
-              {mode === 'type' && (
+              {mode !== 'recognize' && (
                 <>
                   {result && !result.perfect && <DiffView result={result} maxNotes={3} />}
                   {result?.perfect && <div className="ok-msg"><Icon name="ok" />Верно!</div>}
@@ -269,12 +284,13 @@ function Review({ onExit }) {
                 </>
               )}
               {card.pron && <div className="muted">[{card.pron}]</div>}
-              {mode === 'recognize' && (
+              {mode !== 'type' && (
                 <>
                   <div className="fc-ru">{card.ru}</div>
                   {card.en && <div className="muted">{card.en}</div>}
                 </>
               )}
+              <div className="fc-speak"><SpeakCheck target={card.ko} compact /></div>
               <div className="kbd-line"><Icon name="keyboard" /><span className="kbd-seq">{keysFor(card.ko.replace(/[^가-힣]/g, '')).join(' ')}</span></div>
               {card.example && (
                 <div className="fc-ex">

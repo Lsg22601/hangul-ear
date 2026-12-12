@@ -52,6 +52,37 @@ function markActive(d) {
   if (!d.days.includes(t)) d.days.push(t);
 }
 
+/* ---------- Журнал по дням и цель ---------- */
+
+// Очки за действия: так считается дневная цель и активность на календаре
+export const POINTS = { card: 1, line: 2, letter: 1, speech: 1, grammar: 1, reading: 1 };
+export const LOG_LABELS = { card: 'карточки', line: 'строки диктанта', letter: 'алфавит', speech: 'произношение', grammar: 'грамматика', reading: 'правила чтения' };
+
+function bump(d, kind, n = 1) {
+  const day = ((d.log ??= {})[fmtDay(new Date())] ??= {});
+  day[kind] = (day[kind] || 0) + n;
+  markActive(d);
+}
+
+/** Записать действие в журнал дня (вне других обновлений) */
+export function logActivity(kind, n = 1) {
+  update((d) => bump(d, kind, n));
+}
+
+/** Очки за день; для дней до появления журнала — по ответам карточек */
+export function dayPoints(s, key) {
+  const l = s.log?.[key];
+  if (l) return Object.entries(l).reduce((a, [k, v]) => a + (POINTS[k] || 0) * v, 0);
+  const c = s.cardDays?.[key]?.reviews || 0;
+  return c || (s.days.includes(key) ? 5 : 0);
+}
+
+export const dailyGoal = (s) => s.goal ?? 30;
+
+export function setGoal(n) {
+  update((d) => { d.goal = n; });
+}
+
 /** Сколько дней подряд вы занимаетесь (сегодня ещё можно успеть) */
 export function streak(s) {
   const set = new Set(s.days);
@@ -70,7 +101,7 @@ export function recordLetter(ch, ok) {
     const st = (d.letters[ch] ??= { ok: 0, bad: 0 });
     if (ok) st.ok++;
     else st.bad++;
-    markActive(d);
+    bump(d, 'letter');
   });
 }
 
@@ -92,7 +123,8 @@ export function saveLineProgress(songId, idx, patch) {
     if (!song) return;
     song.progress ??= {};
     song.progress[idx] = { ...song.progress[idx], ...patch };
-    markActive(d);
+    if (patch.attempts) bump(d, 'line');
+    else markActive(d);
   });
 }
 
@@ -183,7 +215,8 @@ export function gradeCard(id, grade) {
     const day = ((d.cardDays ??= {})[fmtDay(new Date())] ??= { new: 0, reviews: 0 });
     if (wasNew) day.new++;
     day.reviews++;
-    markActive(d);
+    if (grade === 1) c.fails = (c.fails || 0) + 1;
+    bump(d, 'card');
   });
 }
 
@@ -211,3 +244,20 @@ export function importData(json) {
     Object.assign(d, fresh(), data);
   });
 }
+
+/* ---------- Уроки грамматики ---------- */
+
+/** Результат теста урока: лучший счёт сохраняется */
+export function saveGrammarResult(id, score, total) {
+  update((d) => {
+    const g = ((d.grammar ??= {})[id] ??= { best: 0, total, tries: 0 });
+    g.best = Math.max(g.best, score);
+    g.total = total;
+    g.tries++;
+    g.at = Date.now();
+    markActive(d);
+  });
+}
+
+/** Урок пройден: тест решён хотя бы на 80% */
+export const lessonDone = (g) => !!g && g.best / g.total >= 0.8;
