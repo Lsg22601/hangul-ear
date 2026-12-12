@@ -8,6 +8,8 @@ import DiffView from '../components/DiffView';
 import AiPanel from '../components/AiPanel';
 import Icon from '../components/Icon';
 import SpeakCheck from '../components/SpeakCheck';
+import { confetti } from '../lib/confetti';
+import LiveKeyboard from '../components/LiveKeyboard';
 import { ReadingLine } from '../components/Pronunciation';
 import { pronounce } from '../lib/pronounce';
 import { songKnowledge } from '../lib/songWords';
@@ -50,6 +52,8 @@ function DictationInner({ song }) {
   const [phonetic, setPhonetic] = useState(false);
   const playerRef = useRef(null);
   const inputRef = useRef(null);
+  const [showKb, setShowKb] = useState(() => localStorage.getItem('hangul-ear-dict-kb') !== '0');
+  const toggleKb = () => setShowKb((v) => { localStorage.setItem('hangul-ear-dict-kb', v ? '0' : '1'); return !v; });
   const interacted = useRef(false);
   const listRef = useRef(null);
   const [lyricsOpen, setLyricsOpen] = useState(() => localStorage.getItem(LYRICS_KEY) !== '0');
@@ -116,6 +120,7 @@ function DictationInner({ song }) {
       attempts: (prog.attempts || 0) + 1,
       ...(r.perfect ? { solved: true, hints } : {}),
     });
+    if (r.perfect) confetti({ el: inputRef.current });
   };
 
   const hint = () => {
@@ -216,6 +221,7 @@ function DictationInner({ song }) {
                   <button className="btn sec" onClick={hint}><Icon name="bulb" />Подсказать слог</button>
                   <button className="btn sec" onClick={reveal}><Icon name="eye" />Показать ответ</button>
                   {hints > 0 && <span className="muted">подсказок: {hints}</span>}
+                  <button className="btn sec sm kb-toggle" onClick={toggleKb} title="Клавиатура под полем ввода"><Icon name="keyboard" />{showKb ? 'Скрыть клавиатуру' : 'Клавиатура'}</button>
                 </>
               ) : (
                 <>
@@ -227,6 +233,7 @@ function DictationInner({ song }) {
                 </>
               )}
             </div>
+            {showKb && !finished && <LiveKeyboard target={line.ko} input={input} inputRef={inputRef} judge={false} />}
             {result && !finished && (
               <>
                 <div className="acc">Точность: <b>{Math.round(result.accuracy * 100)}%</b></div>

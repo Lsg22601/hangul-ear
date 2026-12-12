@@ -5,6 +5,7 @@ import {
 } from '../lib/aiSettings';
 import Icon from '../components/Icon';
 import { supabase, currentUser, signOut, useSyncStatus, SYNC_LABELS } from '../lib/cloud';
+import { ACCENTS, FONTS, useLook, setLook, preloadFonts } from '../lib/appearance';
 
 function BaseUrlCard({ s, pid, p, onChange }) {
   const saved = s.baseUrls[pid] || '';
@@ -124,7 +125,10 @@ export default function Settings() {
 
   return (
     <>
-      <h1>Настройки ИИ-ассистента</h1>
+      <h1>Настройки</h1>
+      <AppearanceCard />
+
+      <h2 className="section-h">ИИ-ассистент</h2>
       <p className="sub">ИИ переводит строки песен, разбирает слова и грамматику и проверяет ваши переводы.</p>
 
       <div className="card">
@@ -300,6 +304,39 @@ function AccountCard() {
       <div className="row">
         <button className="btn sec" onClick={() => { setOpen(!open); setMsg(null); }}><Icon name="lock" />Сменить пароль</button>
         <button className="btn sec" onClick={signOut}><Icon name="logout" />Выйти</button>
+      </div>
+    </div>
+  );
+}
+
+/** Оформление: акцентный цвет и шрифт хангыля */
+function AppearanceCard() {
+  const look = useLook();
+  useEffect(() => { preloadFonts(); }, []);
+  return (
+    <div className="card look-card">
+      <h3><Icon name="palette" />Оформление</h3>
+      <div className="look-row">
+        <span className="muted">Акцентный цвет</span>
+        <div className="swatches">
+          {Object.entries(ACCENTS).map(([id, a]) => (
+            <button key={id} className={'swatch' + (look.accent === id ? ' on' : '')} style={{ '--c': a.dark }}
+              title={a.name} aria-label={a.name} onClick={() => setLook({ accent: id })} />
+          ))}
+          <span className="muted">{ACCENTS[look.accent].name}</span>
+        </div>
+      </div>
+      <div className="look-row">
+        <span className="muted">Шрифт хангыля</span>
+        <div className="font-grid">
+          {Object.entries(FONTS).map(([id, f]) => (
+            <button key={id} className={'font-opt' + (look.font === id ? ' on' : '')} onClick={() => setLook({ font: id })}>
+              <span className="font-sample" style={{ fontFamily: `${f.family}, "Malgun Gothic", sans-serif` }}>안녕하세요</span>
+              <b>{f.name}</b>
+              <small className="muted">{f.note}</small>
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

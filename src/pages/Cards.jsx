@@ -226,7 +226,7 @@ function Review({ onExit }) {
         </div>
       </div>
 
-      <div className="card flashcard">
+      <div className={"card flashcard fc-anim" + (revealed ? " fc-flipped" : "")} key={curId + (revealed ? "-back" : "-front")}>
         <div className="fc-tags">
           {isNew && <span className="tag v2">новое слово</span>}
           {card.srs.state === 'relearning' && <span className="tag warn-tag">забытое</span>}

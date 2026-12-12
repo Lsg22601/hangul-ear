@@ -12,6 +12,6 @@ export const NAV = [
   ['karaoke', 'karaoke', 'Караоке'],
   ['sep', 'Прогресс'],
   ['stats', 'stats', 'Статистика'],
-  ['settings', 'bot', 'Настройки ИИ'],
+  ['settings', 'bot', 'Настройки'],
 ];
 export const PAGES = NAV.filter((n) => n[0] !== 'sep');

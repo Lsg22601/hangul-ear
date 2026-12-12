@@ -5,6 +5,7 @@ import { useStore, saveGrammarResult, lessonDone, logActivity } from '../lib/sto
 import { speak } from '../lib/tts';
 import { go } from '../router';
 import Icon from '../components/Icon';
+import { confetti } from '../lib/confetti';
 import SpeakCheck from '../components/SpeakCheck';
 import { SaidText } from '../components/Pronunciation';
 import { pronounce } from '../lib/pronounce';
@@ -129,7 +130,10 @@ function Quiz({ lesson }) {
 
   // тест решён целиком — сохраняем результат один раз
   useEffect(() => {
-    if (answered === total) saveGrammarResult(lesson.id, score, total);
+    if (answered === total) {
+      saveGrammarResult(lesson.id, score, total);
+      if (score / total >= 0.8) confetti({ count: 60 });
+    }
   }, [answered === total]);
 
   const pick = (i, k) => {

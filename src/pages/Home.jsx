@@ -6,6 +6,7 @@ import { queueCounts } from '../lib/srs';
 import { go } from '../router';
 import Icon from '../components/Icon';
 import { useAiSettings, hasKey, PROVIDERS } from '../lib/aiSettings';
+import { GoalRing } from './Stats';
 
 export default function Home() {
   const s = useStore();
@@ -28,68 +29,11 @@ export default function Home() {
       <h1>안녕하세요! <Icon name="wave" /></h1>
       <p className="sub">Учим корейский на слух: алфавит, затем диктанты по песням</p>
 
-      <div className="grid g4">
-        <div className="card">
-          <div className="muted">Дней подряд</div>
-          <div className="big"><Icon name="flame" />{streak(s)}</div>
-          <div className="muted">{streak(s) ? 'не прерывайте серию' : 'начните серию сегодня'}</div>
-          <div className="goal-mini" onClick={() => go('/stats')} title="Цель на день — в статистике">
-            <div className="bar"><i style={{ width: `${Math.min(100, (todayPts / goal) * 100)}%` }} /></div>
-            <small className="muted">цель дня: {todayPts} / {goal} очков{todayPts >= goal ? ' — выполнена!' : ''}</small>
-          </div>
-        </div>
-        <div className="card" style={{ cursor: 'pointer' }} onClick={() => go('/cards')}>
-          <div className="muted">Слов в карточках</div>
-          <div className="big">{(s.cards || []).length}</div>
-          <div className="muted">{cardQ.due ? `к повторению: ${cardQ.due}` : `выучено: ${cardQ.mature}`}</div>
-        </div>
-        <div className="card">
-          <div className="muted">Букв выучено</div>
-          <div className="big">{learned} / 24</div>
-          <div className="bar"><i style={{ width: `${(learned / 24) * 100}%` }} /></div>
-        </div>
-        <div className="card">
-          <div className="muted">Строк в диктантах</div>
-          <div className="big">{linesDone}</div>
-          <div className="muted">{avg != null ? `средняя точность ${avg}%` : 'пока нет попыток'}</div>
-        </div>
-      </div>
+      <DayPanel s={s} cardQ={cardQ} learned={learned} goal={goal} todayPts={todayPts}
+        nextSong={nextSong} nextLesson={nextLesson} lessonsDone={lessonsDone} alphabetDone={alphabetDone} avg={avg} linesDone={linesDone} />
 
       <div className="grid g2" style={{ marginTop: 16 }}>
-        <div className="card">
-          <h3>Что делать сегодня</h3>
-          {!alphabetDone && (
-            <div className="todo" onClick={() => go('/alphabet')}>
-              <span><Icon name="alphabet" />Тренажёр алфавита: звук → буква</span><span className="muted">~10 мин</span>
-            </div>
-          )}
-          {cardQ.due > 0 ? (
-            <div className="todo" onClick={() => go('/cards')}>
-              <span><Icon name="cards" />Карточки слов: {cardQ.due} к повторению</span><span className="muted">~{Math.max(2, Math.round(cardQ.due / 4))} мин</span>
-            </div>
-          ) : (s.cards || []).length === 0 ? (
-            <div className="todo" onClick={() => go('/cards')}>
-              <span><Icon name="cards" />Начать учить слова: выберите темы в карточках</span><span className="muted">→</span>
-            </div>
-          ) : null}
-          <div className="todo" onClick={() => go('/alphabet')}>
-            <span><Icon name="keyboard" />Раскладка: серия без ошибок (рекорд {s.typingBest || 0})</span><span className="muted">~5 мин</span>
-          </div>
-          {nextSong && (
-            <div className="todo" onClick={() => go('/dictation/' + encodeURIComponent(nextSong.song.id))}>
-              <span><Icon name="headphones" />Диктант: {nextSong.song.title}</span>
-              <span className="muted">{nextSong.done}/{nextSong.total}</span>
-            </div>
-          )}
-          {nextLesson && (
-            <div className="todo" onClick={() => go('/grammar/' + nextLesson.id)}>
-              <span><Icon name="grammar" />Урок: {nextLesson.title}</span><span className="muted">~7 мин</span>
-            </div>
-          )}
-          <div className="todo" onClick={() => go('/songs')}>
-            <span><Icon name="music" />Добавить свою песню с YouTube</span><span className="muted">→</span>
-          </div>
-        </div>
+        <WordOfDay cards={s.cards || []} />
 
         <div className="card">
           <h3>Путь обучения</h3>
@@ -121,8 +65,7 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="grid home-row" style={{ marginTop: 16 }}>
-        <WordOfDay cards={s.cards || []} />
+      <div className="grid g2" style={{ marginTop: 16 }}>
         <Activity s={s} />
         <MySongs all={all} />
       </div>
@@ -223,6 +166,52 @@ function MySongs({ all }) {
         ))}
         {all.length === 0 && <div className="muted">Песен пока нет.</div>}
         {all.length > 4 && <div className="muted" style={{ marginTop: 6 }}>и ещё {all.length - 4} в разделе «Мои песни»</div>}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Панель дня: цель, цифры и одно главное действие ---------- */
+
+function DayPanel({ s, cardQ, learned, goal, todayPts, nextSong, nextLesson, lessonsDone, alphabetDone, avg, linesDone }) {
+  const nCards = (s.cards || []).length;
+  // все дела на сегодня по порядку важности; первое — большая кнопка «Продолжить»
+  const todo = [];
+  if (cardQ.due > 0) todo.push({ icon: 'cards', title: `Карточки: ${cardQ.due} к повторению`, sub: `~${Math.max(2, Math.round(cardQ.due / 4))} мин`, to: '/cards' });
+  if (nextSong && nextSong.done > 0) todo.push({ icon: 'headphones', title: `Диктант «${nextSong.song.title}»`, sub: `строка ${nextSong.done + 1} из ${nextSong.total}`, to: '/dictation/' + encodeURIComponent(nextSong.song.id) });
+  if (!alphabetDone) todo.push({ icon: 'alphabet', title: 'Тренажёр алфавита', sub: `выучено ${learned} из 24 букв`, to: '/alphabet' });
+  if (nextSong && nextSong.done === 0) todo.push({ icon: 'headphones', title: `Диктант «${nextSong.song.title}»`, sub: `${nextSong.total} строк`, to: '/dictation/' + encodeURIComponent(nextSong.song.id) });
+  if (nextLesson) todo.push({ icon: 'grammar', title: `Урок: ${nextLesson.title}`, sub: '~7 мин', to: '/grammar/' + nextLesson.id });
+  if (nCards === 0) todo.push({ icon: 'cards', title: 'Начать учить слова', sub: 'выберите темы', to: '/cards' });
+  todo.push({ icon: 'keyboard', title: 'Раскладка без ошибок', sub: `рекорд ${s.typingBest || 0}`, to: '/alphabet' });
+  todo.push({ icon: 'music', title: 'Добавить песню с YouTube', sub: 'ссылка → текст → диктант', to: '/songs' });
+  const [main, ...more] = todo;
+  const done = todayPts >= goal;
+
+  return (
+    <div className="card day-panel">
+      <div className="dp-goal" onClick={() => go('/stats')} title="Цель на день — в статистике">
+        <GoalRing value={todayPts} goal={goal} size={128} />
+        <div className="muted">{done ? 'цель дня выполнена' : `до цели ${goal - todayPts} очков`}</div>
+      </div>
+      <div className="dp-main">
+        <div className="dp-stats">
+          <div className="dp-stat"><span className="muted">Дней подряд</span><b className="c-warn"><Icon name="flame" />{streak(s)}</b></div>
+          <div className="dp-stat" onClick={() => go('/cards')}><span className="muted">Слов · к повтору</span><b className="c-blue">{nCards}<small> · {cardQ.due}</small></b></div>
+          <div className="dp-stat" onClick={() => go('/alphabet')}><span className="muted">Букв выучено</span><b className="c-pink">{learned}<small>/24</small></b></div>
+          <div className="dp-stat" onClick={() => go('/grammar')}><span className="muted">Уроков</span><b className="c-ok">{lessonsDone}<small>/{LESSONS.length}</small></b></div>
+          <div className="dp-stat" onClick={() => go('/songs')}><span className="muted">Строк диктанта</span><b>{linesDone}<small>{avg != null ? ` · ${avg}%` : ''}</small></b></div>
+        </div>
+        <div className="dp-continue" onClick={() => go(main.to)}>
+          <Icon name={main.icon} size={44} />
+          <div className="dp-c-text"><div className="muted">Продолжить</div><b>{main.title}</b><small className="muted">{main.sub}</small></div>
+          <span className="btn">Продолжить →</span>
+        </div>
+        <div className="dp-more">
+          {more.slice(0, 4).map((t) => (
+            <button key={t.title} className="chip" onClick={() => go(t.to)} title={t.sub}><Icon name={t.icon} />{t.title}</button>
+          ))}
+        </div>
       </div>
     </div>
   );

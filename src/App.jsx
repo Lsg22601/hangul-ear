@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRoute, go } from './router';
 import Home from './pages/Home';
 import Alphabet from './pages/Alphabet';
@@ -12,11 +12,13 @@ import Karaoke from './pages/Karaoke';
 import Stats from './pages/Stats';
 import Icon, { ICONS } from './components/Icon';
 import HotkeyHelp from './components/HotkeyHelp';
-import { useStore, newLeftToday } from './lib/storage';
+import { useStore, newLeftToday, dayPoints, dailyGoal, fmtDay } from './lib/storage';
 import { queueCounts } from './lib/srs';
 import { currentUser, signOut, useSyncStatus, SYNC_LABELS } from './lib/cloud';
 
 import { NAV, PAGES } from './nav';
+import { applyLook } from './lib/appearance';
+import { confetti } from './lib/confetti';
 
 const PIN_KEY = 'hangul-ear-menu-pinned';
 const THEME_KEY = 'hangul-ear-theme';
@@ -28,6 +30,22 @@ export default function App() {
   const [pinned, setPinned] = useState(() => localStorage.getItem(PIN_KEY) === '1');
   const [theme, setTheme] = useState(() => localStorage.getItem(THEME_KEY) || 'dark');
   const [help, setHelp] = useState(false);
+
+  // цель дня выполнена прямо сейчас — салют и короткое поздравление
+  const pts = dayPoints(s, fmtDay(new Date()));
+  const goal = dailyGoal(s);
+  const prevPts = useRef(pts);
+  const [toast, setToast] = useState(null);
+  useEffect(() => {
+    if (prevPts.current < goal && pts >= goal) {
+      confetti({ count: 70 });
+      setToast(`Цель дня выполнена: ${pts} из ${goal} очков`);
+      const t = setTimeout(() => setToast(null), 3500);
+      prevPts.current = pts;
+      return () => clearTimeout(t);
+    }
+    prevPts.current = pts;
+  }, [pts, goal]);
   const togglePin = () => {
     localStorage.setItem(PIN_KEY, pinned ? '0' : '1');
     setPinned(!pinned);
@@ -35,6 +53,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    applyLook(theme);
     localStorage.setItem(THEME_KEY, theme);
   }, [theme]);
 
@@ -94,6 +113,7 @@ export default function App() {
         </aside>
       </div>
       <main>
+        <div className="page-anim" key={page + '/' + (param || '')}>
         {page === 'alphabet' ? <Alphabet />
           : page === 'songs' ? <Songs />
           : page === 'dictation' ? <Dictation songId={param} />
@@ -104,8 +124,10 @@ export default function App() {
           : page === 'grammar' ? <Grammar lesson={param} />
           : page === 'stats' ? <Stats />
           : <Home />}
+        </div>
       </main>
       {help && <HotkeyHelp page={page} onClose={() => setHelp(false)} />}
+      {toast && <div className="toast" role="status"><Icon name="party" />{toast}</div>}
     </>
   );
 }

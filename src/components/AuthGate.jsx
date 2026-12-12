@@ -51,7 +51,7 @@ export default function AuthGate({ children }) {
     );
   }
   if (phase === 'loading') {
-    return <div className="auth-wrap"><div className="auth-loading">한글 <b>Ear</b><span>загрузка…</span></div></div>;
+    return <LoadingSkeleton />;
   }
   if (phase === 'login') return <Login />;
   if (needPw) return <SetPassword invite={authLinkType === 'invite'} onDone={() => setNeedPw(false)} />;
@@ -71,6 +71,7 @@ function AuthShell({ title, sub, rain = 0, children }) {
   }, [rain]);
   return (
     <div className="auth-wrap">
+      <FloatingSyllables />
       {rain > 0 && <ErrorRain key={rain} />}
       <div className="card auth-card" ref={card}>
         <div className="auth-logo">한글 <b>Ear</b></div>
@@ -209,6 +210,42 @@ function ErrorRain() {
         >
           Error
         </span>
+      ))}
+    </div>
+  );
+}
+
+/** Пока грузится аккаунт и облако — серые мерцающие блоки в форме сайта */
+function LoadingSkeleton() {
+  return (
+    <div className="skel-app" aria-busy="true" aria-label="Загрузка">
+      <div className="skel-side">
+        <div className="auth-logo" style={{ fontSize: 20, margin: '0 0 12px 6px' }}>한글 <b>Ear</b></div>
+        {Array.from({ length: 9 }, (_, i) => <div key={i} className="skel" style={{ height: 30, width: `${60 + ((i * 17) % 35)}%` }} />)}
+      </div>
+      <div className="skel-main">
+        <div className="skel" style={{ height: 34, width: 260 }} />
+        <div className="skel" style={{ height: 16, width: 380, maxWidth: '80%' }} />
+        <div className="skel" style={{ height: 170 }} />
+        <div className="skel-row"><div className="skel" style={{ height: 220 }} /><div className="skel" style={{ height: 220 }} /></div>
+      </div>
+    </div>
+  );
+}
+
+// крупные полупрозрачные слоги медленно поднимаются за карточкой входа
+const FLOAT = ['한', '글', '귀', '소', '리', '노', '래', '말', '별', '꿈', '봄', '눈'];
+function FloatingSyllables() {
+  const items = useMemo(
+    () => FLOAT.map((ch, i) => ({
+      ch, left: 4 + ((i * 37) % 92), size: 46 + ((i * 29) % 70), dur: 16 + ((i * 7) % 12), delay: -((i * 3.7) % 20), sway: (i % 2 ? 1 : -1) * (10 + (i % 4) * 8),
+    })),
+    [],
+  );
+  return (
+    <div className="float-syl" aria-hidden="true">
+      {items.map((it) => (
+        <span key={it.ch} style={{ left: `${it.left}%`, fontSize: it.size, animationDuration: `${it.dur}s`, animationDelay: `${it.delay}s`, '--sway': `${it.sway}px` }}>{it.ch}</span>
       ))}
     </div>
   );

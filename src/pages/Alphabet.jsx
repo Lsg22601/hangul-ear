@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Keyboard from '../components/Keyboard';
+import LiveKeyboard from '../components/LiveKeyboard';
 import DiffView from '../components/DiffView';
 import Icon from '../components/Icon';
 import {
@@ -283,6 +284,7 @@ function SyllableTrainer() {
           lang="ko"
         />
       </div>
+      {!result?.perfect && <LiveKeyboard target={target} input={input} inputRef={inputRef} />}
       {result && (
         result.perfect ? (
           <div className={result.shown ? 'muted' : 'ok-msg'}>
