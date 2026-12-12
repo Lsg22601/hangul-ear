@@ -10,7 +10,7 @@ import Reading from './pages/Reading';
 import Grammar from './pages/Grammar';
 import Karaoke from './pages/Karaoke';
 import Stats from './pages/Stats';
-import Icon from './components/Icon';
+import Icon, { ICONS } from './components/Icon';
 import HotkeyHelp from './components/HotkeyHelp';
 import { useStore, newLeftToday } from './lib/storage';
 import { queueCounts } from './lib/srs';
@@ -66,7 +66,7 @@ export default function App() {
               n[0] === 'sep' ? (
                 <div key={i} className="sep"><span className="label">{n[1]}</span></div>
               ) : (
-                <button key={n[0]} className={page === n[0] ? 'active' : ''} onClick={() => go('/' + n[0])} title={n[2]}>
+                <button key={n[0]} className={page === n[0] ? 'active' : ''} onClick={() => go('/' + n[0])} title={n[2]} style={{ '--t': ICONS[n[1]]?.[0] }}>
                   <span className="ico"><Icon name={n[1]} /></span>
                   <span className="label">{n[2]}</span>
                   {n[0] === 'cards' && dueCards > 0 && <span className="badge">{dueCards > 99 ? '99+' : dueCards}</span>}
