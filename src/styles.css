@@ -100,7 +100,7 @@ h3 { margin: 0 0 10px; font-size: 16px; }
   background: var(--panel2); border: 1px solid var(--line); color: var(--text); cursor: pointer; }
 .chip.on { border-color: var(--accent); color: var(--on-text); background: var(--tint-pink2); }
 
-input[type=text], textarea, .big-input { width: 100%; background: var(--panel2); border: 1px solid var(--line); color: var(--text);
+input[type=text], input[type=email], input[type=password], textarea, .big-input { width: 100%; background: var(--panel2); border: 1px solid var(--line); color: var(--text);
   padding: 10px 12px; border-radius: 8px; font-size: 15px; font-family: inherit; margin-top: 4px; }
 textarea { resize: vertical; }
 .big-input { font-size: 24px; padding: 12px 14px; }
@@ -591,4 +591,42 @@ aside .pin kbd { margin-left: 4px; }
   .rules-grid, .lesson-grid { grid-template-columns: 1fr; }
   .rq-word { font-size: 40px; }
   .goal-card { flex-direction: column; align-items: flex-start; }
+}
+
+/* ---------- Вход в аккаунт ---------- */
+.auth-wrap { flex: 1; width: 100%; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
+  background: radial-gradient(circle at 20% 10%, var(--tint-pink), transparent 45%), radial-gradient(circle at 85% 90%, var(--tint-blue), transparent 45%), var(--bg); }
+.auth-card { width: min(420px, 100%); padding: 30px 28px; box-shadow: var(--shadow); }
+.auth-card h2 { margin: 14px 0 4px; font-size: 22px; }
+.auth-sub { margin: 0 0 18px; font-size: 14px; line-height: 1.55; }
+.auth-logo, .auth-loading { font-size: 26px; font-weight: 800; letter-spacing: -.5px; }
+.auth-logo b, .auth-loading b { color: var(--accent); }
+.auth-loading { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.auth-loading span { font-size: 13px; font-weight: 400; color: var(--muted); }
+.auth-form { display: flex; flex-direction: column; gap: 12px; }
+.auth-form label { font-size: 13px; color: var(--muted); }
+.auth-form .note { margin: 0; }
+.auth-form .btn { justify-content: center; padding: 11px; margin-top: 4px; }
+.auth-foot { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; font-size: 13px; }
+.auth-switch { margin-top: 14px; }
+.link-btn { background: none; border: 0; padding: 0; color: var(--accent2); cursor: pointer; font: inherit; text-align: left; }
+.link-btn:hover { text-decoration: underline; }
+.note.bad { border-color: var(--bad); background: var(--tint-red); color: var(--text); }
+.acc-mail { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.sync-st { display: block; }
+.sync-st.saved { color: var(--ok); }
+.sync-st.error, .sync-st.offline { color: var(--warn); }
+
+/* дождь из «Error» при неверном вводе */
+.auth-wrap { position: relative; overflow: hidden; }
+.auth-card { position: relative; z-index: 1; }
+.error-rain { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.error-rain span { position: absolute; top: -40px; font-family: Consolas, 'Courier New', monospace; font-weight: 700;
+  color: var(--bad); opacity: 0; text-shadow: 0 0 10px color-mix(in srgb, var(--bad) 60%, transparent);
+  animation: error-fall linear forwards; will-change: transform, opacity; }
+@keyframes error-fall {
+  0% { transform: translateY(0) rotate(var(--tilt)); opacity: 0; }
+  10% { opacity: var(--o); }
+  80% { opacity: var(--o); }
+  100% { transform: translateY(calc(100vh + 80px)) rotate(var(--tilt)); opacity: 0; }
 }

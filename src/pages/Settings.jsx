@@ -4,6 +4,7 @@ import {
   setBaseUrl, defaultBaseUrl, baseUrlFor, hasCustomBaseUrl, normalizeBaseUrl, isBlockedHttp,
 } from '../lib/aiSettings';
 import Icon from '../components/Icon';
+import { supabase, currentUser, signOut, useSyncStatus, SYNC_LABELS } from '../lib/cloud';
 
 function BaseUrlCard({ s, pid, p, onChange }) {
   const saved = s.baseUrls[pid] || '';
@@ -262,6 +263,44 @@ export default function Settings() {
         строку песни и ваш перевод{pid !== 'claude' ? '; учтите, что данные обрабатываются на серверах в Азии по правилам этого провайдера' : ''}.
         Не сохраняйте ключи на чужих компьютерах, а у провайдера по возможности задайте лимит расходов.
       </div>
+
+      <AccountCard />
     </>
+  );
+}
+
+/** Аккаунт: почта, облако, смена пароля, выход (на телефоне меню без кнопки «Выйти») */
+function AccountCard() {
+  const sync = useSyncStatus();
+  const [open, setOpen] = useState(false);
+  const [pw, setPw] = useState('');
+  const [msg, setMsg] = useState(null);
+
+  const save = async (e) => {
+    e.preventDefault();
+    if (pw.length < 8) return setMsg({ ok: false, text: 'Нужно не меньше 8 символов.' });
+    const { error } = await supabase.auth.updateUser({ password: pw });
+    if (error) setMsg({ ok: false, text: error.message });
+    else { setMsg({ ok: true, text: 'Пароль изменён.' }); setPw(''); setOpen(false); }
+  };
+
+  return (
+    <div className="card" style={{ marginTop: 16 }}>
+      <h3><Icon name="cloud" />Аккаунт</h3>
+      <p className="muted" style={{ margin: '4px 0 12px' }}>
+        {currentUser()?.email} · прогресс: {SYNC_LABELS[sync] || 'хранится в облаке'}. Ключи ИИ в облако не попадают.
+      </p>
+      {open && (
+        <form onSubmit={save} className="row" style={{ marginBottom: 12 }}>
+          <input type="password" autoComplete="new-password" placeholder="новый пароль" value={pw} onChange={(e) => setPw(e.target.value)} style={{ maxWidth: 260, marginTop: 0 }} />
+          <button className="btn">Сохранить</button>
+        </form>
+      )}
+      {msg && <div className={'note ' + (msg.ok ? 'ok' : '')}>{msg.text}</div>}
+      <div className="row">
+        <button className="btn sec" onClick={() => { setOpen(!open); setMsg(null); }}><Icon name="lock" />Сменить пароль</button>
+        <button className="btn sec" onClick={signOut}><Icon name="logout" />Выйти</button>
+      </div>
+    </div>
   );
 }

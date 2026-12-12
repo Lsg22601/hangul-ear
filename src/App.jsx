@@ -14,6 +14,7 @@ import Icon from './components/Icon';
 import HotkeyHelp from './components/HotkeyHelp';
 import { useStore, newLeftToday } from './lib/storage';
 import { queueCounts } from './lib/srs';
+import { currentUser, signOut, useSyncStatus, SYNC_LABELS } from './lib/cloud';
 
 import { NAV, PAGES } from './nav';
 
@@ -85,7 +86,11 @@ export default function App() {
             <span className="ico"><Icon name={pinned ? 'pin' : 'pinOff'} /></span>
             <span className="label">{pinned ? 'Открепить меню' : 'Закрепить меню'}</span>
           </button>
-          <div className="aside-foot"><span className="label">MVP · прогресс хранится в браузере</span></div>
+          <button className="pin" onClick={signOut} title={`Выйти из аккаунта ${currentUser()?.email || ''}`}>
+            <span className="ico"><Icon name="logout" /></span>
+            <span className="label">Выйти</span>
+          </button>
+          <AccountFoot />
         </aside>
       </div>
       <main>
@@ -102,5 +107,18 @@ export default function App() {
       </main>
       {help && <HotkeyHelp page={page} onClose={() => setHelp(false)} />}
     </>
+  );
+}
+
+/** Почта аккаунта и состояние сохранения в облако внизу меню */
+function AccountFoot() {
+  const sync = useSyncStatus();
+  return (
+    <div className="aside-foot" title={SYNC_LABELS[sync]}>
+      <span className="label">
+        <span className="acc-mail">{currentUser()?.email}</span>
+        <span className={'sync-st ' + sync}>{SYNC_LABELS[sync]}</span>
+      </span>
+    </div>
   );
 }

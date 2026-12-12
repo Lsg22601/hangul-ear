@@ -1,10 +1,11 @@
-// Весь прогресс хранится в браузере (localStorage). Сервер не нужен.
+// Прогресс хранится в браузере (localStorage) и копируется в облако аккаунта (lib/cloud.js).
 import { useSyncExternalStore } from 'react';
 import { DEMO_SONG } from '../data/demoSong';
 import { LETTERS } from './hangul';
 import { newSrs, schedule } from './srs';
 
 const KEY = 'hangul-ear-v1';
+const SAVED_AT = 'hangul-ear-saved-at';
 const fresh = () => ({
   version: 1, letters: {}, songs: [structuredClone(DEMO_SONG)], days: [], typingBest: 0,
   cards: [], cardDays: {}, cardSettings: { newPerDay: 10, mode: 'recognize', autoplay: true },
@@ -39,6 +40,7 @@ export function update(mutator) {
   state = draft;
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
+    localStorage.setItem(SAVED_AT, String(Date.now()));
   } catch (e) {
     console.error('Не удалось сохранить прогресс', e);
   }
@@ -261,3 +263,24 @@ export function saveGrammarResult(id, score, total) {
 
 /** Урок пройден: тест решён хотя бы на 80% */
 export const lessonDone = (g) => !!g && g.best / g.total >= 0.8;
+
+/* ---------- Облако ---------- */
+
+export const STORE_KEY = KEY;
+export const subscribeStore = subscribe;
+/** Когда прогресс последний раз менялся на этом устройстве (мс) */
+export const localSavedAt = () => Number(localStorage.getItem(SAVED_AT) || 0);
+
+/** Подменить весь прогресс (данные из облака); не считается локальной правкой */
+export function replaceState(data, savedAt = Date.now()) {
+  state = { ...fresh(), ...(data || {}) };
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+    localStorage.setItem(SAVED_AT, String(savedAt));
+  } catch (e) {
+    console.error('Не удалось сохранить прогресс', e);
+  }
+  listeners.forEach((l) => l());
+}
+
+export const freshState = fresh;
