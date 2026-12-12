@@ -7,6 +7,7 @@ import { parseVideoId } from '../lib/youtube';
 import { go } from '../router';
 import SongWizard from '../components/SongWizard';
 import Icon from '../components/Icon';
+import { ask, tell } from '../components/Dialog';
 import { songKnowledge } from '../lib/songWords';
 
 export default function Songs() {
@@ -58,8 +59,8 @@ export default function Songs() {
                       <button className="btn sm sec" onClick={() => setEditing({ mode: 'sync', song })} title="Поправить тайминги строк"><Icon name="timer" solo /></button>
                     )}
                     <button className="btn sm sec" onClick={() => setEditing({ mode: 'form', song })} title="Изменить текст"><Icon name="pencil" solo /></button>
-                    <button className="btn sm sec" onClick={() => confirm('Сбросить прогресс по этой песне?') && resetSongProgress(song.id)} title="Сбросить прогресс"><Icon name="refresh" solo /></button>
-                    <button className="btn sm sec danger" onClick={() => confirm(`Удалить «${song.title}»?`) && deleteSong(song.id)} title="Удалить песню"><Icon name="trash" solo /></button>
+                    <button className="btn sm sec" onClick={async () => (await ask({ title: 'Сбросить прогресс по песне?', text: [`«${song.title}»: все записанные строки и проверки обнулятся.`, 'Сама песня и её текст останутся.'], ok: 'Сбросить', icon: 'refresh', danger: true })) && resetSongProgress(song.id)} title="Сбросить прогресс"><Icon name="refresh" solo /></button>
+                    <button className="btn sm sec danger" onClick={async () => (await ask({ title: `Удалить «${song.title}»?`, text: 'Песня, её текст и прогресс диктанта пропадут. Слова из неё в карточках останутся.', ok: 'Удалить', danger: true })) && deleteSong(song.id)} title="Удалить песню"><Icon name="trash" solo /></button>
                   </div>
                 </div>
               </div>
@@ -186,12 +187,12 @@ function Backup() {
     const f = e.target.files?.[0];
     e.target.value = '';
     if (!f) return;
-    if (!confirm('Заменить весь текущий прогресс данными из файла?')) return;
+    if (!(await ask({ title: 'Загрузить резервную копию?', text: [`Файл «${f.name}» заменит весь текущий прогресс: песни, карточки и статистику.`, 'Текущие данные пропадут. Если они нужны, сначала скачайте их копию.'], ok: 'Заменить', icon: 'folder', danger: true }))) return;
     try {
       importData(await f.text());
-      alert('Прогресс загружен');
+      tell({ title: 'Прогресс загружен', text: 'Данные из резервной копии на месте.', tone: 'ok' });
     } catch (err) {
-      alert('Не удалось загрузить: ' + err.message);
+      tell({ title: 'Не удалось загрузить', text: err.message, tone: 'bad' });
     }
   };
   return (

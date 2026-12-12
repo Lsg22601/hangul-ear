@@ -1,6 +1,7 @@
 // Слова по темам: готовые наборы порциями + подбор новых слов с ИИ на любую тему.
 import { useMemo, useState } from 'react';
 import { addCards, cardKey, deleteCards } from '../lib/storage';
+import { ask } from './Dialog';
 import { useAiSettings, hasKey, PROVIDERS } from '../lib/aiSettings';
 import { speak } from '../lib/tts';
 import { TOPICS } from '../data/topicDecks';
@@ -27,13 +28,17 @@ export default function TopicDecks({ cards, newPerDay }) {
     const words = new Set(t.words.map((w) => cardKey(w.ko)));
     return cards.filter((c) => words.has(cardKey(c.ko)) || (c.source?.topic === t.id && t.id !== 'basic'));
   };
-  const remove = (t) => {
+  const remove = async (t) => {
     const list = topicCards(t);
     if (!list.length) return;
     const learned = list.filter((c) => c.srs?.state !== 'new').length;
     const n = list.length;
-    const warn = learned ? `\n\nПрогресс по ${learned} ${plural(learned, ['слову', 'словам', 'словам'])}, которые вы уже учите, тоже пропадёт.` : '';
-    if (!confirm(`Убрать из карточек тему «${t.name}» — ${n} ${plural(n, ['слово', 'слова', 'слов'])}?${warn}\n\nТему можно будет добавить снова, но учить её придётся заново.`)) return;
+    const warn = learned ? ` Прогресс по ${learned} ${plural(learned, ['слову', 'словам', 'словам'])}, которые вы уже учите, тоже пропадёт.` : '';
+    if (!(await ask({
+      title: `Убрать тему «${t.name}»?`,
+      text: [`Из карточек пропадут ${n} ${plural(n, ['слово', 'слова', 'слов'])}.${warn}`, 'Тему можно будет добавить снова, но учить её придётся заново.'],
+      ok: 'Убрать', danger: true,
+    }))) return;
     deleteCards(list.map((c) => c.id));
     setMsg({ icon: 'trash', text: `«${t.name}»: убрано из колоды слов: ${n}.` });
   };

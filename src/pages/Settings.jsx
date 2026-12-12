@@ -4,6 +4,7 @@ import {
   setBaseUrl, defaultBaseUrl, baseUrlFor, hasCustomBaseUrl, normalizeBaseUrl, isBlockedHttp,
 } from '../lib/aiSettings';
 import Icon from '../components/Icon';
+import { ask } from '../components/Dialog';
 import { supabase, currentUser, signOut, useSyncStatus, SYNC_LABELS } from '../lib/cloud';
 import { ACCENTS, FONTS, useLook, setLook, preloadFonts } from '../lib/appearance';
 
@@ -158,7 +159,7 @@ export default function Settings() {
           <div className="row">
             <span className="key-chip"><Icon name="key" />{maskKey(key)}</span>
             <button className="btn sec sm" onClick={test} disabled={busy}>{busy ? 'Проверяю…' : 'Проверить ключ'}</button>
-            <button className="btn sec sm danger" onClick={() => { if (confirm(`Удалить ключ ${p.name} из этого браузера?`)) { setKey(pid, ''); setStatus(null); } }}>Удалить ключ</button>
+            <button className="btn sec sm danger" onClick={async () => { if (await ask({ title: `Удалить ключ ${p.name}?`, text: 'Ключ сотрётся только из этого браузера. Чтобы снова пользоваться ИИ, его нужно будет вставить заново.', ok: 'Удалить ключ', danger: true })) { setKey(pid, ''); setStatus(null); } }}>Удалить ключ</button>
           </div>
         ) : (
           <div className="muted" style={{ marginBottom: 8 }}>Ключ ещё не добавлен.</div>

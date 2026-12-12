@@ -732,3 +732,20 @@ aside .pin kbd { margin-left: 4px; }
 .topic-del { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-top: 10px;
   padding: 10px 12px; border-radius: 8px; background: var(--panel2); }
 .topic-trash { margin-left: auto; }
+
+/* ---------- Свои окна подтверждения ---------- */
+.dlg-back { z-index: 300; backdrop-filter: blur(3px); animation: dlg-fade .15s ease-out; }
+.dlg { width: min(440px, 100%); padding: 22px 22px 18px; box-shadow: var(--shadow); border-top: 3px solid var(--accent);
+  animation: dlg-in .2s cubic-bezier(.2, .9, .3, 1.2); }
+.dlg.dlg-bad { border-top-color: var(--bad); }
+.dlg.dlg-good { border-top-color: var(--ok); }
+.dlg-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.dlg-head h3 { margin: 0; font-size: 17px; line-height: 1.35; }
+.dlg p { margin: 8px 0 0; line-height: 1.5; font-size: 14px; }
+.dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.btn.btn-bad { background: var(--bad); color: #fff; border-color: var(--bad); }
+.btn.btn-bad .ic { background: rgba(255, 255, 255, .2); color: #fff; }
+.btn.btn-bad:hover { filter: brightness(1.08); }
+@keyframes dlg-fade { from { opacity: 0; } }
+@keyframes dlg-in { from { opacity: 0; transform: translateY(10px) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .dlg-back, .dlg { animation: none; } }

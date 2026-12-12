@@ -10,6 +10,7 @@ import { speak } from '../lib/tts';
 import DiffView from '../components/DiffView';
 import TopicDecks from '../components/TopicDecks';
 import Icon from '../components/Icon';
+import { ask } from '../components/Dialog';
 import SpeakCheck from '../components/SpeakCheck';
 import { useAiSettings, hasKey } from '../lib/aiSettings';
 import { go } from '../router';
@@ -587,7 +588,7 @@ function CardList({ cards, now, onEdit }) {
               <td className="muted">{statusText(c.srs, now)}{c.srs.lapses > 0 && <div>забыто: {c.srs.lapses}</div>}</td>
               <td className="actions">
                 <button className="btn sm sec" onClick={() => onEdit(c)}><Icon name="pencil" solo /></button>
-                <button className="btn sm sec danger" onClick={() => confirm(`Удалить «${c.ko}»?`) && deleteCard(c.id)}><Icon name="trash" solo /></button>
+                <button className="btn sm sec danger" onClick={async () => (await ask({ title: `Удалить «${c.ko}»?`, text: [c.ru, c.srs.state !== 'new' && 'Прогресс повторения по этому слову пропадёт.'], ok: 'Удалить', danger: true })) && deleteCard(c.id)}><Icon name="trash" solo /></button>
               </td>
             </tr>
           ))}
@@ -626,9 +627,13 @@ const plural = (n, [one, few, many]) => {
   return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;
 };
 
-function removeGroup(g) {
+async function removeGroup(g) {
   const n = g.ids.length;
-  const warn = g.learned ? `\n\nПрогресс по ${g.learned} ${plural(g.learned, ['слову', 'словам', 'словам'])}, которые вы уже учите, тоже пропадёт.` : '';
-  if (!confirm(`Удалить из карточек тему «${g.label}» — ${n} ${plural(n, ['слово', 'слова', 'слов'])}?${warn}\n\nТему можно будет добавить снова, но учить её придётся заново.`)) return;
+  const warn = g.learned ? ` Прогресс по ${g.learned} ${plural(g.learned, ['слову', 'словам', 'словам'])}, которые вы уже учите, тоже пропадёт.` : '';
+  if (!(await ask({
+    title: `Удалить тему «${g.label}»?`,
+    text: [`Из карточек пропадут ${n} ${plural(n, ['слово', 'слова', 'слов'])}.${warn}`, 'Тему можно будет добавить снова, но учить её придётся заново.'],
+    ok: 'Удалить', danger: true,
+  }))) return;
   deleteCards(g.ids);
 }
