@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  useStore, getState, addCards, updateCard, deleteCard, gradeCard, setCardSettings,
+  useStore, getState, addCards, updateCard, deleteCard, deleteCards, gradeCard, setCardSettings,
   newLeftToday, todayCardStats, cardKey,
 } from '../lib/storage';
 import { pickNext, queueCounts, previewLabel, statusText, fmtInterval } from '../lib/srs';
@@ -414,7 +414,7 @@ function QuickAdd() {
         <div className="muted" style={{ marginTop: 6 }}>
           {keyOk
             ? 'Нажмите Enter: ИИ заполнит перевод, произношение и пример, вам останется проверить.'
-            : <>Впишите слово и перевод, затем Enter. С ключом ИИ хватит одного слова, остальное заполнится само (<a href="#/settings">Настройки ИИ</a>).</>}
+            : <>Впишите слово и перевод, затем Enter. С ключом ИИ хватит одного слова, остальное заполнится само (<a href="#/settings">Настройки</a>).</>}
           {!keyOk && text.trim() && !isKo && <div className="warn">Без ИИ слово нужно вписать по-корейски.</div>}
           {text.trim() && isKo && inDeck(text) && <div className="warn">Это слово уже есть в колоде.</div>}
         </div>
@@ -533,18 +533,24 @@ function sourceLabel(src) {
 function CardList({ cards, now, onEdit }) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
+  const [group, setGroup] = useState('all');
+  const groups = useMemo(() => cardGroups(cards), [cards]);
+  const cur = groups.find((g) => g.key === group);
+  // тема удалена целиком — возвращаемся ко всем словам
+  useEffect(() => { if (group !== 'all' && !cur) setGroup('all'); }, [group, cur]);
   const list = useMemo(() => {
     const qq = query.trim().toLowerCase();
     return cards
+      .filter((c) => group === 'all' || groupOf(c).key === group)
       .filter((c) => filter === 'all' || (filter === 'new' ? c.srs.state === 'new' : filter === 'learning' ? c.srs.state !== 'new' && c.srs.state !== 'review' : c.srs.state === 'review'))
       .filter((c) => !qq || [c.ko, c.ru, c.en, c.pron].some((x) => (x || '').toLowerCase().includes(qq)))
       .sort((a, b) => b.created - a.created);
-  }, [cards, query, filter]);
+  }, [cards, query, filter, group]);
 
   return (
     <div className="card" style={{ marginTop: 16 }}>
       <div className="row" style={{ justifyContent: 'space-between' }}>
-        <h3 style={{ margin: 0 }}>Все слова ({cards.length})</h3>
+        <h3 style={{ margin: 0 }}>{cur ? <>{cur.icon}{cur.label} ({cur.ids.length})</> : `Все слова (${cards.length})`}</h3>
         <div className="row">
           {[['all', 'все'], ['new', 'новые'], ['learning', 'изучаются'], ['review', 'на повторении']].map(([v, t]) => (
             <button key={v} className={'chip' + (filter === v ? ' on' : '')} onClick={() => setFilter(v)}>{t}</button>
@@ -552,6 +558,21 @@ function CardList({ cards, now, onEdit }) {
           <input type="text" style={{ width: 180, marginTop: 0 }} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="поиск" />
         </div>
       </div>
+      {groups.length > 0 && (
+        <div className="topic-filter">
+          <span className="muted">Темы:</span>
+          <button className={'chip' + (group === 'all' ? ' on' : '')} onClick={() => setGroup('all')}>все <small>{cards.length}</small></button>
+          {groups.map((g) => (
+            <button key={g.key} className={'chip' + (group === g.key ? ' on' : '')} onClick={() => setGroup(g.key)}>{g.icon}{g.label} <small>{g.ids.length}</small></button>
+          ))}
+        </div>
+      )}
+      {cur && (
+        <div className="topic-del">
+          <span className="muted">В теме «{cur.label}» {cur.ids.length} {plural(cur.ids.length, ['слово', 'слова', 'слов'])}{cur.learned ? `, из них на повторении ${cur.learned}` : ''}.</span>
+          <button className="btn sm sec danger" onClick={() => removeGroup(cur)}><Icon name="trash" />Удалить всю тему</button>
+        </div>
+      )}
       <table style={{ marginTop: 10 }}>
         <thead><tr><th>Слово</th><th>Перевод</th><th>Откуда</th><th>Статус</th><th></th></tr></thead>
         <tbody>
@@ -575,4 +596,39 @@ function CardList({ cards, now, onEdit }) {
       </table>
     </div>
   );
+}
+
+/* ---------- Темы в колоде ---------- */
+
+/** Откуда карточка: тема (встроенная или от ИИ), песня, «самые частые» или вручную */
+function groupOf(c) {
+  const s = c.source;
+  if (s === 'starter') return { key: 'starter', label: 'самые частые', icon: <Icon name="star" /> };
+  if (s?.songId || s?.songTitle) return { key: 'song:' + (s.songId || s.songTitle), label: s.songTitle || 'песня', icon: <Icon name="music" /> };
+  if (s?.topicName) return { key: 'topic:' + (s.topic && s.topic !== 'custom' ? s.topic : s.topicName), label: s.topicName, icon: <Icon name={s.ai ? 'sparkles' : 'books'} /> };
+  return { key: 'manual', label: 'добавлены вручную', icon: <Icon name="pencil" /> };
+}
+
+function cardGroups(cards) {
+  const map = new Map();
+  for (const c of cards) {
+    const g = groupOf(c);
+    if (!map.has(g.key)) map.set(g.key, { ...g, ids: [], learned: 0 });
+    const e = map.get(g.key);
+    e.ids.push(c.id);
+    if (c.srs?.state !== 'new') e.learned++;
+  }
+  return [...map.values()].sort((a, b) => b.ids.length - a.ids.length);
+}
+
+const plural = (n, [one, few, many]) => {
+  const m10 = n % 10, m100 = n % 100;
+  return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;
+};
+
+function removeGroup(g) {
+  const n = g.ids.length;
+  const warn = g.learned ? `\n\nПрогресс по ${g.learned} ${plural(g.learned, ['слову', 'словам', 'словам'])}, которые вы уже учите, тоже пропадёт.` : '';
+  if (!confirm(`Удалить из карточек тему «${g.label}» — ${n} ${plural(n, ['слово', 'слова', 'слов'])}?${warn}\n\nТему можно будет добавить снова, но учить её придётся заново.`)) return;
+  deleteCards(g.ids);
 }

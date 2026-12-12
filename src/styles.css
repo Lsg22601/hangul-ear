@@ -724,3 +724,10 @@ aside .pin kbd { margin-left: 4px; }
   100% { transform: translate(0, -115vh) rotate(-4deg); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .float-syl span { animation: none; opacity: .05; bottom: auto; top: 30%; } }
+
+/* карточки: фильтр и удаление по темам */
+.topic-filter { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; }
+.topic-filter .chip small { color: var(--muted); margin-left: 4px; }
+.topic-filter .chip.on small { color: inherit; }
+.topic-del { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-top: 10px;
+  padding: 10px 12px; border-radius: 8px; background: var(--panel2); }

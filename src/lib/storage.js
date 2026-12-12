@@ -208,6 +208,14 @@ export function deleteCard(id) {
   });
 }
 
+/** Удалить сразу несколько карточек (например, целую тему) */
+export function deleteCards(ids) {
+  const set = new Set(ids);
+  update((d) => {
+    d.cards = d.cards.filter((x) => !set.has(x.id));
+  });
+}
+
 export function gradeCard(id, grade) {
   update((d) => {
     const c = d.cards.find((x) => x.id === id);

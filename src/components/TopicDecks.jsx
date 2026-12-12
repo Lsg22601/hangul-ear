@@ -154,7 +154,7 @@ function AiWords({ cards, initialTopic, autoFocus, onAdded }) {
       </div>
       {!keyOk ? (
         <div className="muted" style={{ marginTop: 8 }}>
-          Нужен API-ключ ИИ-ассистента: добавьте его на странице <a href="#/settings">Настройки ИИ</a>.
+          Нужен API-ключ ИИ-ассистента: добавьте его на странице <a href="#/settings">Настройки</a>.
         </div>
       ) : (
         <>
