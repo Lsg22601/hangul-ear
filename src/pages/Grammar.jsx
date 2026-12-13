@@ -1,7 +1,8 @@
 // Уроки грамматики: список и урок (объяснение, формы, примеры, строки из ваших песен, тест).
 import { useEffect, useMemo, useState } from 'react';
-import { LESSONS, lessonById, findInSongs } from '../data/grammar';
-import { useStore, saveGrammarResult, lessonDone, logActivity } from '../lib/storage';
+import { lessonById, lessonsOfLevel, findInSongs } from '../data/grammar';
+import { LEVELS, levelInfo } from '../data/levels';
+import { useStore, saveGrammarResult, lessonDone, isLessonDone, logActivity } from '../lib/storage';
 import { speak } from '../lib/tts';
 import { go } from '../router';
 import Icon from '../components/Icon';
@@ -12,42 +13,91 @@ import { pronounce } from '../lib/pronounce';
 
 export default function Grammar({ lesson }) {
   const s = useStore();
+  const [tab, setTab] = useState(() => s.level || 1);
   const l = lesson && lessonById(lesson);
   if (l) return <Lesson key={l.id} lesson={l} />;
 
-  const done = LESSONS.filter((x) => lessonDone(s.grammar?.[x.id])).length;
+  const list = lessonsOfLevel(tab);
+  const info = levelInfo(tab);
+  const done = list.filter((x) => isLessonDone(s, x.id)).length;
+  const weak = new Set(s.placement?.weak || []);
+  const nextId = list.find((x) => !isLessonDone(s, x.id))?.id;
   return (
     <>
-      <h1>Уроки грамматики</h1>
-      <p className="sub">Короткие уроки по самым нужным для песен конструкциям. Пройдено {done} из {LESSONS.length}.</p>
-      <div className="bar" style={{ maxWidth: 420, marginBottom: 18 }}><i style={{ width: `${(done / LESSONS.length) * 100}%` }} /></div>
-      <div className="lesson-grid">
-        {LESSONS.map((x, i) => {
-          const g = s.grammar?.[x.id];
-          const ok = lessonDone(g);
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <div>
+          <h1>Уроки грамматики</h1>
+          <p className="sub">Короткие уроки по самым нужным для песен конструкциям, по уровням TOPIK.</p>
+        </div>
+        <button className="btn sec sm" onClick={() => go('/level')}><Icon name="target2" />{s.level ? `Мой уровень: ${s.level}급` : 'Определить уровень'}</button>
+      </div>
+      <div className="lvl-tabs" role="tablist">
+        {LEVELS.map((x) => {
+          const ls = lessonsOfLevel(x.n);
+          const d = ls.filter((y) => isLessonDone(s, y.id)).length;
           return (
-            <div key={x.id} className={'card lesson-tile' + (ok ? ' done' : '')} onClick={() => go('/grammar/' + x.id)}>
-              <div className="lesson-num">{ok ? <Icon name="ok" solo /> : i + 1}</div>
-              <div style={{ minWidth: 0 }}>
-                <b>{x.title}</b>
-                <div className="muted">{x.summary}</div>
-                <div className="lesson-meta">
-                  <code>{x.pattern}</code>
-                  {g && <span className="muted">тест: {g.best}/{g.total}</span>}
-                </div>
-              </div>
-            </div>
+            <button key={x.n} role="tab" aria-selected={tab === x.n} className={'lvl-tab' + (tab === x.n ? ' on' : '') + (ls.length ? '' : ' empty')} onClick={() => setTab(x.n)} title={`${x.name}: ${x.about}`}>
+              <b className="ko-word">{x.n}급</b>
+              <small>{ls.length ? `${d}/${ls.length}` : 'скоро'}</small>
+              {s.level === x.n && <span className="lvl-me" title="Ваш уровень" />}
+            </button>
           );
         })}
       </div>
+      <p className="muted" style={{ margin: '4px 0 10px' }}><b>{info.name}.</b> {info.about}</p>
+      {list.length > 0 && (
+        <>
+          <div className="row" style={{ marginBottom: 14 }}>
+            <div className="bar" style={{ width: 420, maxWidth: '100%' }}><i style={{ width: `${(done / list.length) * 100}%` }} /></div>
+            <span className="muted">пройдено {done} из {list.length}</span>
+          </div>
+          <div className="lesson-grid">
+            {list.map((x, i) => {
+              const g = s.grammar?.[x.id];
+              const ok = lessonDone(g);
+              const byTest = !ok && s.placement?.known?.includes(x.id);
+              const isWeak = !ok && weak.has(x.id);
+              const isNext = x.id === nextId && s.level === tab;
+              return (
+                <div key={x.id} className={'card lesson-tile' + (ok || byTest ? ' done' : '') + (isWeak ? ' weak' : '') + (isNext ? ' next' : '')} onClick={() => go('/grammar/' + x.id)}>
+                  <div className="lesson-num">{ok || byTest ? <Icon name="ok" solo /> : i + 1}</div>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <b>{x.title}</b>
+                    <div className="muted">{x.summary}</div>
+                    <div className="lesson-meta">
+                      <code>{x.pattern}</code>
+                      {g && <span className="muted">тест: {g.best}/{g.total}</span>}
+                      {byTest && <span className="pill pill-ok">знаю по тесту</span>}
+                      {isWeak && <span className="pill pill-warn">повторить</span>}
+                      {isNext && <span className="pill pill-accent">следующий</span>}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+      {info.soon?.length > 0 && (
+        <div className="card" style={{ marginTop: list.length ? 16 : 0 }}>
+          <h3><Icon name="hourglass" />{list.length ? `Скоро ещё в ${tab}급` : `Уроки ${tab}급 готовятся`}</h3>
+          <div className="muted" style={{ marginBottom: 8 }}>Какие темы здесь появятся:</div>
+          <div className="lvl-links">{info.soon.map((t) => <span key={t} className="chip ko-word">{t}</span>)}</div>
+        </div>
+      )}
+      <p className="muted src-note">
+        Уровни сверены со списком 국립국어원 «문법표현 등급» (<a href="https://www.data.go.kr/data/15175098/fileData.do" target="_blank" rel="noreferrer">data.go.kr</a>):
+        там начальный уровень (초급) — это 1–2급, средний (중급) — 3–4급. Порядок внутри этих пар — как в учебниках.
+      </p>
     </>
   );
 }
 
 function Lesson({ lesson }) {
   const s = useStore();
-  const idx = LESSONS.indexOf(lesson);
-  const next = LESSONS[idx + 1];
+  const same = lessonsOfLevel(lesson.level);
+  const idx = same.indexOf(lesson);
+  const next = same[idx + 1] || lessonsOfLevel(lesson.level + 1)[0];
   const inSongs = useMemo(() => findInSongs(lesson, s.songs), [lesson, s.songs]);
   const [speakIdx, setSpeakIdx] = useState(null);
 
@@ -56,7 +106,7 @@ function Lesson({ lesson }) {
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <div>
           <h1>{lesson.title}</h1>
-          <p className="sub">Урок {idx + 1} из {LESSONS.length} · <code>{lesson.pattern}</code></p>
+          <p className="sub"><span className="pill pill-blue ko-word">{lesson.level}급</span> Урок {idx + 1} из {same.length} · <code>{lesson.pattern}</code>{s.placement?.known?.includes(lesson.id) && !lessonDone(s.grammar?.[lesson.id]) ? ' · вы знаете эту тему по тесту' : ''}</p>
         </div>
         <button className="btn sec sm" onClick={() => go('/grammar')}>← Все уроки</button>
       </div>

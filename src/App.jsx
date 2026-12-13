@@ -10,6 +10,8 @@ import Reading from './pages/Reading';
 import Grammar from './pages/Grammar';
 import Karaoke from './pages/Karaoke';
 import Stats from './pages/Stats';
+import Level from './pages/Level';
+import WhatsNew from './components/WhatsNew';
 import Icon, { ICONS } from './components/Icon';
 import HotkeyHelp from './components/HotkeyHelp';
 import { useStore, newLeftToday, dayPoints, dailyGoal, fmtDay } from './lib/storage';
@@ -123,9 +125,11 @@ export default function App() {
           : page === 'reading' ? <Reading rule={param} />
           : page === 'grammar' ? <Grammar lesson={param} />
           : page === 'stats' ? <Stats />
+          : page === 'level' ? <Level param={param} />
           : <Home />}
         </div>
       </main>
+      <WhatsNew />
       {help && <HotkeyHelp page={page} onClose={() => setHelp(false)} />}
       {toast && <div className="toast" role="status"><Icon name="party" />{toast}</div>}
     </>

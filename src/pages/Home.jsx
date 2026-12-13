@@ -1,5 +1,7 @@
-import { useStore, streak, lettersLearned, songStats, newLeftToday, fmtDay, cardKey, addCards, dayPoints, dailyGoal, lessonDone } from '../lib/storage';
-import { LESSONS } from '../data/grammar';
+import { useStore, streak, lettersLearned, songStats, newLeftToday, fmtDay, cardKey, addCards, dayPoints, dailyGoal, isLessonDone } from '../lib/storage';
+import { LESSONS, lessonById, lessonsOfLevel } from '../data/grammar';
+import { levelInfo } from '../data/levels';
+import { StartChoice } from './Level';
 import { TOPICS } from '../data/topicDecks';
 import { speak } from '../lib/tts';
 import { queueCounts } from '../lib/srs';
@@ -21,13 +23,15 @@ export default function Home() {
   const alphabetDone = learned >= 24;
   const goal = dailyGoal(s);
   const todayPts = dayPoints(s, fmtDay(new Date()));
-  const nextLesson = LESSONS.find((l) => !lessonDone(s.grammar?.[l.id]));
-  const lessonsDone = LESSONS.length - LESSONS.filter((l) => !lessonDone(s.grammar?.[l.id])).length;
+  const nextLesson = pickNextLesson(s);
+  const lessonsDone = LESSONS.filter((l) => isLessonDone(s, l.id)).length;
 
   return (
     <>
       <h1>안녕하세요! <Icon name="wave" /></h1>
       <p className="sub">Учим корейский на слух: алфавит, затем диктанты по песням</p>
+
+      {s.level ? <LevelPanel s={s} nextLesson={nextLesson} /> : <StartChoice s={s} compact onTest={() => go('/level/test')} />}
 
       <DayPanel s={s} cardQ={cardQ} learned={learned} goal={goal} todayPts={todayPts}
         nextSong={nextSong} nextLesson={nextLesson} lessonsDone={lessonsDone} alphabetDone={alphabetDone} avg={avg} linesDone={linesDone} />
@@ -212,6 +216,61 @@ function DayPanel({ s, cardQ, learned, goal, todayPts, nextSong, nextLesson, les
             <button key={t.title} className="chip" onClick={() => go(t.to)} title={t.sub}><Icon name={t.icon} />{t.title}</button>
           ))}
         </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Мой уровень ---------- */
+
+/** Следующий урок: сначала пробелы с уровней ниже, потом уроки своего уровня, потом любые */
+function pickNextLesson(s) {
+  const lvl = s.level || 1;
+  const weak = (s.placement?.weak || []).map(lessonById).filter(Boolean);
+  const order = [...weak, ...LESSONS.filter((l) => l.level >= lvl), ...LESSONS];
+  return order.find((l) => !isLessonDone(s, l.id));
+}
+
+function LevelPanel({ s, nextLesson }) {
+  const lvl = s.level;
+  const lessons = lessonsOfLevel(lvl);
+  const done = lessons.filter((l) => isLessonDone(s, l.id)).length;
+  const have = new Set((s.cards || []).map((c) => cardKey(c.ko)));
+  const words = TOPICS.filter((t) => t.level === lvl).flatMap((t) => t.words);
+  const wordsIn = words.filter((w) => have.has(cardKey(w.ko))).length;
+  const total = lessons.length + words.length;
+  const pct = total ? ((done + wordsIn) / total) * 100 : 0;
+  const tail = (s.placement?.weak || []).map(lessonById).find((l) => l && !isLessonDone(s, l.id));
+  const tailTopics = s.placement?.weakTopics || [];
+  const cardQ = queueCounts(s.cards || [], newLeftToday(s));
+  return (
+    <div className="card lvl-panel">
+      <div className="lvl-panel-top">
+        <div className="lvl-badge" onClick={() => go('/level')} title={levelInfo(lvl).about}><b className="ko-word">{lvl}급</b><small>{levelInfo(lvl).name}</small></div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <b>{lvl < 6 ? `Путь к ${lvl + 1}급` : 'Высший уровень'}</b>
+            <span className="muted">{lessons.length ? `уроков ${done} из ${lessons.length}` : 'уроки готовятся'}{words.length ? ` · слов ${wordsIn} из ${words.length}` : ''}</span>
+          </div>
+          <div className="bar" style={{ marginTop: 6 }}><i style={{ width: `${pct}%` }} /></div>
+        </div>
+        <button className="btn sec sm" onClick={() => go('/level')}>{s.placement ? 'Мой уровень' : 'Пройти тест'}</button>
+      </div>
+      <div className="lvl-steps">
+        {nextLesson && (
+          <div className="lvl-step" onClick={() => go('/grammar/' + nextLesson.id)}>
+            <span className="muted">Следующий урок · {nextLesson.level}급</span><b>{nextLesson.title}</b>
+          </div>
+        )}
+        <div className="lvl-step" onClick={() => go('/cards')}>
+          <span className="muted">Карточки</span>
+          <b>{cardQ.due ? `${cardQ.due} к повтору` : words.length && wordsIn < words.length ? `Слова ${lvl}급: ещё ${words.length - wordsIn}` : 'Повторений нет'}</b>
+        </div>
+        {(tail || tailTopics.length > 0) && (
+          <div className="lvl-step warn" onClick={() => go(tail ? '/grammar/' + tail.id : '/level')}>
+            <span className="muted">Хвост с уровней ниже</span><b className="ko-word">{tail ? tail.pattern : tailTopics.slice(0, 2).join(' · ')}</b>
+          </div>
+        )}
       </div>
     </div>
   );

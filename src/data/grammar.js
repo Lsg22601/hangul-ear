@@ -1,8 +1,10 @@
 // Уроки грамматики: от самого нужного для песен к более сложному.
 // Каждый урок: объяснение, таблица форм, примеры, мини-тест и шаблон поиска в строках ваших песен.
+// level — уровень (1–6급); уроки 2급 лежат в grammar2.js.
 // quiz: q — предложение с ___, options — варианты, a — номер верного, why — пояснение.
+import { LESSONS_2 } from './grammar2';
 
-export const LESSONS = [
+const LESSONS_1 = [
   {
     id: 'ieyo',
     title: 'Связка «это …»: 이에요 / 예요',
@@ -389,6 +391,13 @@ export const LESSONS = [
     find: '[가-힣](자|해|야|아|어)(?=[\\s.,!?~]|$)',
   },
 ];
+
+export const LESSONS = [
+  ...LESSONS_1.map((l) => ({ ...l, level: 1 })),
+  ...LESSONS_2.map((l) => ({ ...l, level: 2 })),
+];
+
+export const lessonsOfLevel = (n) => LESSONS.filter((l) => l.level === n);
 
 export const lessonById = (id) => LESSONS.find((l) => l.id === id);
 

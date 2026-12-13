@@ -272,6 +272,29 @@ export function saveGrammarResult(id, score, total) {
 /** Урок пройден: тест решён хотя бы на 80% */
 export const lessonDone = (g) => !!g && g.best / g.total >= 0.8;
 
+/** Урок засчитан: тест урока сдан или тема подтверждена вступительным тестом */
+export const isLessonDone = (s, id) => lessonDone(s.grammar?.[id]) || !!s.placement?.known?.includes(id);
+
+/* ---------- Уровень (급) ---------- */
+
+/** Выбрать уровень вручную (без теста) */
+export function setLevel(n) {
+  update((d) => {
+    d.level = n;
+    d.levelAt = Date.now();
+  });
+}
+
+/** Сохранить итог вступительного теста: уровень, проценты, знакомые и слабые темы */
+export function savePlacement(res) {
+  update((d) => {
+    d.level = res.level;
+    d.levelAt = Date.now();
+    d.placement = { ...res, at: Date.now() };
+    markActive(d);
+  });
+}
+
 /* ---------- Облако ---------- */
 
 export const STORE_KEY = KEY;

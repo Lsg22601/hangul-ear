@@ -87,6 +87,10 @@ export const ICONS = {
   sofa: [W, '<path d="M4 12V9a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v3"/><path d="M2.5 13.5a1.5 1.5 0 0 1 3 0V15h13v-1.5a1.5 1.5 0 0 1 3 0V18h-19z"/><path d="M5 18v2M19 18v2"/>'],
   plane: [B, '<path d="M21 4.5c-.8-.8-2.2-.6-3 .2L14 8.7 5.5 6.5 4 8l7 3.8-3.2 3.4-2.8-.5-1.5 1.5 3.5 1.8 1.8 3.5 1.5-1.5-.5-2.8 3.4-3.2L17 21l1.5-1.5-2.2-8.5 4-4c.8-.8 1-2.2.2-3z"/>'],
   chat: [B, '<path d="M4 5.5h16a1 1 0 0 1 1 1V16a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1z"/><path d="M7.5 10h9M7.5 13h5.5"/>'],
+  // темы 2급
+  briefcase: [B, '<rect x="3" y="7.5" width="18" height="12.5" rx="2.5"/><path d="M8.5 7.5V5.5a1.5 1.5 0 0 1 1.5-1.5h4a1.5 1.5 0 0 1 1.5 1.5v2M3 13h18M10.5 13v2h3v-2"/>'],
+  medkit: [OK, '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M12 10.5v6M9 13.5h6"/>'],
+  rings: [P, '<circle cx="9" cy="14" r="5.5"/><circle cx="15" cy="14" r="5.5"/><path d="m7.5 5.5 1.5-2 1.5 2-1.5 2z"/>'],
 };
 
 export default function Icon({ name, solo, plain, size, className = '', title }) {

@@ -49,11 +49,11 @@ export default function TopicDecks({ cards, newPerDay }) {
     <div className="card" style={{ marginTop: 16 }}>
       <h3><Icon name="books" />Слова по темам</h3>
       <div className="muted">
-        Добавляйте темы порциями по {PORTION} слов. Когда тема закончится, ИИ подберёт ещё слов на эту или любую другую тему.
+        Добавляйте темы порциями по {PORTION} слов. Когда тема закончится, ИИ подберёт ещё слов на эту или любую другую тему. Уровни тем и слов сверены со словарём 국립국어원.
       </div>
 
       <div className="topic-grid">
-        {TOPICS.map((t) => {
+        {[...TOPICS].sort((a, b) => a.level - b.level).map((t) => {
           const left = t.words.filter((w) => !have.has(cardKey(w.ko)));
           const inDeck = t.words.length - left.length;
           const portion = left.slice(0, PORTION);
@@ -62,7 +62,7 @@ export default function TopicDecks({ cards, newPerDay }) {
               <div className="topic-head" onClick={() => setOpen(open === t.id ? null : t.id)} title="Показать слова">
                 <Icon name={t.icon} size={40} solo />
                 <div>
-                  <b>{t.name}</b>
+                  <b>{t.name} <span className={'pill ko-word lvl-pill l' + t.level}>{t.level}급</span></b>
                   <div className="muted">в колоде {inDeck} из {t.words.length}</div>
                 </div>
               </div>
@@ -101,6 +101,7 @@ export default function TopicDecks({ cards, newPerDay }) {
                 <div key={w.ko} className={'word-chip' + (inDeck ? ' in' : '')}>
                   <span className="ko-word" onClick={() => speak(w.ko)} title="Послушать">{w.ko}</span>
                   <span className="muted">{w.ru}</span>
+                  {w.lv && <span className={'pill ko-word lvl-pill l' + w.lv} title="Уровень слова по словарю 국립국어원">{w.lv}급</span>}
                   {inDeck ? <span className="ok-msg" title="Уже в колоде"><Icon name="check" solo /></span>
                     : <button className="btn sec xs" title="Добавить в карточки" onClick={() => add(openTopic, [w])}>+</button>}
                 </div>
