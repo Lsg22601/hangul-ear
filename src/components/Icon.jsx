@@ -13,6 +13,10 @@ const NOTE = '<path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><ci
 const PIN = '<path d="M9 3.5h6l-1 5 3.5 3.5v1.5h-11V12L10 8.5z"/><path d="M12 13.5V21"/>';
 
 export const ICONS = {
+  bell: [W, '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>'],
+  face: [W, '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01"/>'],
+  news: [B, '<path d="M4 5.5h11.5v12.5a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z"/><path d="M15.5 9h4v9a2 2 0 0 1-4 0"/><path d="M7 9h5.5M7 12.5h5.5M7 16h3.5"/>'],
+  ticket: [P, '<path d="M3.5 7h17v3.2a1.8 1.8 0 0 0 0 3.6V17h-17v-3.2a1.8 1.8 0 0 0 0-3.6z"/><path d="M14.5 7v2M14.5 11v2M14.5 15v2"/>'],
   phone: [B, '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/><path d="M12 6.5v6.5M9.5 10.5 12 13l2.5-2.5"/>'],
   // меню
   home: [P, '<path d="M4.5 10 12 4l7.5 6v9.5a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5z"/><path d="M9.5 20v-6h5v6"/>'],

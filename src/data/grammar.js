@@ -3,6 +3,7 @@
 // level — уровень (1–6급); уроки 2급 лежат в grammar2.js.
 // quiz: q — предложение с ___, options — варианты, a — номер верного, why — пояснение.
 import { LESSONS_2 } from './grammar2';
+import { LESSONS_3 } from './grammar3';
 
 const LESSONS_1 = [
   {
@@ -395,6 +396,7 @@ const LESSONS_1 = [
 export const LESSONS = [
   ...LESSONS_1.map((l) => ({ ...l, level: 1 })),
   ...LESSONS_2.map((l) => ({ ...l, level: 2 })),
+  ...LESSONS_3.map((l) => ({ ...l, level: 3 })),
 ];
 
 export const lessonsOfLevel = (n) => LESSONS.filter((l) => l.level === n);
