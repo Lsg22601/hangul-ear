@@ -832,11 +832,11 @@ aside .pin kbd { margin-left: 4px; }
 .news-tag { font-size: 11px; font-weight: 600; color: #fff; background: var(--accent); border-radius: 999px; padding: 2px 8px; }
 .news-x { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 2px; }
 .news-x:hover { color: var(--text); }
-.news ul { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.news li { display: flex; align-items: center; gap: 8px; font-size: 13.5px; padding: 5px 6px; border-radius: 8px; }
-.news li.go { cursor: pointer; }
+.news-items { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.news-items li { display: flex; align-items: center; gap: 8px; font-size: 13.5px; padding: 5px 6px; border-radius: 8px; }
+.news-items li.go { cursor: pointer; }
 .news-arr { margin-left: auto; color: var(--muted); }
-.news li.go:hover { background: var(--panel2); }
+.news-items li.go:hover { background: var(--panel2); }
 .news-foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
 @keyframes news-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .news { animation: none; } }
@@ -846,3 +846,16 @@ aside .pin kbd { margin-left: 4px; }
 /* Приложение на телефоне */
 .install-steps { margin: 0; padding-left: 20px; line-height: 1.8; font-size: 14px; }
 .install-steps b { color: var(--text); }
+
+/* «Что нового»: несколько обновлений в плашке и страница всех обновлений */
+.news-body { max-height: min(60vh, 440px); overflow-y: auto; margin: 0 -6px; padding: 0 6px; }
+.news-sec + .news-sec { border-top: 1px solid var(--line); padding-top: 8px; }
+.news-sec:first-child { margin-top: 10px; }
+.news-sec-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13.5px; }
+.news-sec-h .muted { font-size: 12px; white-space: nowrap; }
+.news-sec .news-items { margin: 6px 0 8px; }
+.news-more { font-size: 12.5px; margin: 0 0 8px; }
+.news-list { display: flex; flex-direction: column; gap: 14px; max-width: 720px; }
+.news-card-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.news-card-h h3 { margin: 0; }
+.news-card .news-items { margin-bottom: 0; }
