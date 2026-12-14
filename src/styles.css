@@ -842,3 +842,7 @@ aside .pin kbd { margin-left: 4px; }
 @media (prefers-reduced-motion: reduce) { .news { animation: none; } }
 @media (max-width: 720px) { .news { right: 16px; bottom: 16px; } }
 .src-note { font-size: 12px; margin-top: 18px; }
+
+/* Приложение на телефоне */
+.install-steps { margin: 0; padding-left: 20px; line-height: 1.8; font-size: 14px; }
+.install-steps b { color: var(--text); }

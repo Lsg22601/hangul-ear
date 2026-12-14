@@ -7,6 +7,7 @@ import Icon from '../components/Icon';
 import { ask } from '../components/Dialog';
 import { supabase, currentUser, signOut, useSyncStatus, SYNC_LABELS } from '../lib/cloud';
 import { ACCENTS, FONTS, useLook, setLook, preloadFonts } from '../lib/appearance';
+import { usePwa, isIos, isAndroid } from '../lib/pwa';
 
 function BaseUrlCard({ s, pid, p, onChange }) {
   const saved = s.baseUrls[pid] || '';
@@ -128,6 +129,7 @@ export default function Settings() {
     <>
       <h1>Настройки</h1>
       <AppearanceCard />
+      <InstallCard />
 
       <h2 className="section-h">ИИ-ассистент</h2>
       <p className="sub">ИИ переводит строки песен, разбирает слова и грамматику и проверяет ваши переводы.</p>
@@ -275,6 +277,42 @@ export default function Settings() {
 }
 
 /** Аккаунт: почта, облако, смена пароля, выход (на телефоне меню без кнопки «Выйти») */
+/** Приложение на телефоне: кнопка установки (Android, ПК) или подсказка для iPhone */
+function InstallCard() {
+  const pwa = usePwa();
+  return (
+    <div className="card" style={{ marginTop: 16 }}>
+      <h3><Icon name="phone" />Приложение на телефоне</h3>
+      {pwa.installed ? (
+        <div className="note ok" style={{ margin: 0 }}>Сайт открыт как приложение — он уже на главном экране.</div>
+      ) : (
+        <>
+          <p className="muted" style={{ margin: '4px 0 12px' }}>
+            Значок 한 на главном экране: сайт открывается во весь экран, без строки браузера, и запускается даже без сети.
+          </p>
+          {pwa.canInstall ? (
+            <button className="btn" onClick={pwa.install}><Icon name="phone" plain />Установить</button>
+          ) : isIos ? (
+            <ol className="install-steps">
+              <li>Откройте сайт в <b>Safari</b>.</li>
+              <li>Нажмите «Поделиться» (квадрат со стрелкой вверх) внизу экрана.</li>
+              <li>Выберите «На экран „Домой“» и нажмите «Добавить».</li>
+              <li>Откройте 한글 Ear со значка и войдите ещё раз — у приложения на iPhone свой вход.</li>
+            </ol>
+          ) : (
+            <ol className="install-steps">
+              {isAndroid
+                ? <li>Откройте сайт в <b>Chrome</b> и нажмите меню ⋮ справа вверху.</li>
+                : <li>На телефоне откройте этот сайт в Chrome (Android) или Safari (iPhone).</li>}
+              <li>{isAndroid ? 'Выберите «Добавить на главный экран» или «Установить приложение».' : 'В Chrome на компьютере — значок установки справа в адресной строке.'}</li>
+            </ol>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 function AccountCard() {
   const sync = useSyncStatus();
   const [open, setOpen] = useState(false);

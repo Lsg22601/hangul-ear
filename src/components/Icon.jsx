@@ -13,6 +13,7 @@ const NOTE = '<path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><ci
 const PIN = '<path d="M9 3.5h6l-1 5 3.5 3.5v1.5h-11V12L10 8.5z"/><path d="M12 13.5V21"/>';
 
 export const ICONS = {
+  phone: [B, '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/><path d="M12 6.5v6.5M9.5 10.5 12 13l2.5-2.5"/>'],
   // меню
   home: [P, '<path d="M4.5 10 12 4l7.5 6v9.5a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5z"/><path d="M9.5 20v-6h5v6"/>'],
   alphabet: [P, '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M7 8h5c0 4-2 7-5 9"/><path d="M16 6.5v11M16 12h2.5"/>'],

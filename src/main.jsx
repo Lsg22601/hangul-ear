@@ -5,6 +5,7 @@ import AuthGate from './components/AuthGate';
 import DialogHost from './components/Dialog';
 import './styles.css';
 import './lib/appearance';
+import './lib/pwa';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
