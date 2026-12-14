@@ -173,6 +173,9 @@ function highlight(text, part) {
 function Quiz({ lesson }) {
   const s = useStore();
   const [answers, setAnswers] = useState({});
+  const [round, setRound] = useState(0);
+  // варианты показываем в случайном порядке, чтобы верный не стоял всегда на одном месте
+  const orders = useMemo(() => lesson.quiz.map((q) => q.options.map((_, k) => k).sort(() => Math.random() - 0.5)), [lesson.id, round]);
   const total = lesson.quiz.length;
   const answered = Object.keys(answers).length;
   const score = lesson.quiz.filter((q, i) => answers[i] === q.a).length;
@@ -208,11 +211,11 @@ function Quiz({ lesson }) {
           <div key={i} className="gq">
             <div className="gq-q"><span className="ko-word">{q.q}</span> <span className="muted">— {q.ru}</span></div>
             <div className="row" style={{ gap: 6 }}>
-              {q.options.map((o, k) => (
+              {orders[i].map((k) => { const o = q.options[k]; return (
                 <button key={k} className={'chip' + (a == null ? '' : k === q.a ? ' ok' : k === a ? ' bad' : '')} onClick={() => pick(i, k)} disabled={a != null && k !== a && k !== q.a}>
                   {o}
                 </button>
-              ))}
+              ); })}
               {a != null && <span className={a === q.a ? 'ok-msg' : 'bad'} style={{ fontSize: 13 }}><Icon name={a === q.a ? 'ok' : 'error'} />{q.why}</span>}
             </div>
           </div>
@@ -223,7 +226,7 @@ function Quiz({ lesson }) {
           <span className={score / total >= 0.8 ? 'ok-msg' : 'warn'}>
             {score / total >= 0.8 ? <><Icon name="party" />Урок пройден: {score} из {total}</> : `Результат ${score} из ${total}. Для зачёта нужно 80% — попробуйте ещё раз.`}
           </span>
-          <button className="btn sec sm" onClick={() => setAnswers({})}><Icon name="refresh" />Пройти заново</button>
+          <button className="btn sec sm" onClick={() => { setAnswers({}); setRound((r) => r + 1); }}><Icon name="refresh" />Пройти заново</button>
         </div>
       )}
     </div>

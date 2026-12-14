@@ -3,6 +3,15 @@
 
 export const UPDATES = [
   {
+    id: '2026-12-level2-full',
+    date: '14 декабря 2026',
+    title: '2급 целиком',
+    items: [
+      { icon: 'grammar', text: '12 новых уроков 2급: -기 때문에, -고 있다, -(으)ㄹ 것 같다 и др.', to: '/grammar' },
+      { icon: 'target2', text: 'В тестах уроков варианты теперь перемешаны' },
+    ],
+  },
+  {
     id: '2026-12-levels',
     date: '13 декабря 2026',
     title: 'Уровни 1–6급',
