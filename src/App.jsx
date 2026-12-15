@@ -104,10 +104,6 @@ export default function App() {
             <span className="ico"><Icon name="help" /></span>
             <span className="label">Горячие клавиши <kbd>?</kbd></span>
           </button>
-          <button className={'pin' + (page === 'news' ? ' active' : '')} onClick={() => go('/news')} title="Все обновления сайта">
-            <span className="ico"><Icon name="sparkles" /></span>
-            <span className="label">Что нового</span>
-          </button>
           <button className="pin" onClick={togglePin} title={pinned ? 'Меню будет сворачиваться' : 'Меню будет всегда открыто'}>
             <span className="ico"><Icon name={pinned ? 'pin' : 'pinOff'} /></span>
             <span className="label">{pinned ? 'Открепить меню' : 'Закрепить меню'}</span>

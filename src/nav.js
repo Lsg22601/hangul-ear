@@ -13,5 +13,6 @@ export const NAV = [
   ['sep', 'Прогресс'],
   ['stats', 'stats', 'Статистика'],
   ['settings', 'bot', 'Настройки'],
+  ['news', 'sparkles', 'Что нового'],
 ];
 export const PAGES = NAV.filter((n) => n[0] !== 'sep');
