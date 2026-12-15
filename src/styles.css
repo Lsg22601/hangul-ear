@@ -498,6 +498,12 @@ body, aside, .card, .btn.sec, input, textarea { transition: background-color .2s
 .lesson-num { width: 34px; height: 34px; border-radius: 10px; background: var(--panel2); display: flex; align-items: center; justify-content: center;
   font-weight: 700; flex-shrink: 0; color: var(--muted); }
 .lesson-tile.done .lesson-num { background: var(--tint-green); }
+.text-lines { display: flex; flex-direction: column; gap: 8px; }
+.text-line { display: flex; gap: 10px; align-items: flex-start; padding: 6px 8px; border-radius: 10px; }
+.text-line.on { background: var(--tint-pink2); }
+.text-line .ko-word { font-size: 18px; line-height: 1.5; }
+.text-say { padding: 4px 8px; }
+.text-who { color: var(--accent2); margin-right: 4px; }
 .lesson-meta { display: flex; gap: 10px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
 .lesson-grid2 { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; }
 .lesson-p { line-height: 1.65; margin: 0 0 10px; font-size: 14px; }

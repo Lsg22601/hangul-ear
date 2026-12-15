@@ -12,6 +12,7 @@ import Karaoke from './pages/Karaoke';
 import Stats from './pages/Stats';
 import Level from './pages/Level';
 import News from './pages/News';
+import Texts from './pages/Texts';
 import WhatsNew from './components/WhatsNew';
 import Icon, { ICONS } from './components/Icon';
 import HotkeyHelp from './components/HotkeyHelp';
@@ -128,6 +129,7 @@ export default function App() {
           : page === 'stats' ? <Stats />
           : page === 'level' ? <Level param={param} />
           : page === 'news' ? <News />
+          : page === 'texts' ? <Texts text={param} />
           : <Home />}
         </div>
       </main>

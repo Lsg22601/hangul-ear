@@ -57,8 +57,8 @@ function markActive(d) {
 /* ---------- Журнал по дням и цель ---------- */
 
 // Очки за действия: так считается дневная цель и активность на календаре
-export const POINTS = { card: 1, line: 2, letter: 1, speech: 1, grammar: 1, reading: 1 };
-export const LOG_LABELS = { card: 'карточки', line: 'строки диктанта', letter: 'алфавит', speech: 'произношение', grammar: 'грамматика', reading: 'правила чтения' };
+export const POINTS = { card: 1, line: 2, letter: 1, speech: 1, grammar: 1, reading: 1, text: 2 };
+export const LOG_LABELS = { card: 'карточки', line: 'строки диктанта', letter: 'алфавит', speech: 'произношение', grammar: 'грамматика', reading: 'правила чтения', text: 'тексты' };
 
 function bump(d, kind, n = 1) {
   const day = ((d.log ??= {})[fmtDay(new Date())] ??= {});
@@ -274,6 +274,23 @@ export const lessonDone = (g) => !!g && g.best / g.total >= 0.8;
 
 /** Урок засчитан: тест урока сдан или тема подтверждена вступительным тестом */
 export const isLessonDone = (s, id) => lessonDone(s.grammar?.[id]) || !!s.placement?.known?.includes(id);
+
+/* ---------- Тексты и диалоги ---------- */
+
+/** Результат вопросов к тексту: лучший счёт сохраняется */
+export function saveTextResult(id, score, total) {
+  update((d) => {
+    const t = ((d.texts ??= {})[id] ??= { best: 0, total, tries: 0 });
+    t.best = Math.max(t.best, score);
+    t.total = total;
+    t.tries++;
+    t.at = Date.now();
+    markActive(d);
+  });
+}
+
+/** Текст пройден: на вопросы ответили хотя бы на 80% */
+export const textDone = (t) => !!t && t.best / t.total >= 0.8;
 
 /* ---------- Уровень (급) ---------- */
 

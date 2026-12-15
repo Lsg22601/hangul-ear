@@ -1,6 +1,10 @@
 // Наборы слов по темам. Произношение — кириллицей (по Концевичу, упрощённо).
 // level — уровень темы (1급 по умолчанию). Примеры короткие, в вежливом стиле -아요/-어요. Слова, которые уже есть в колоде, повторно не добавляются.
 import { STARTER_DECK } from './starterDeck';
+import { TOPICS_1B } from './topics1b';
+import { TOPICS_2B } from './topics2b';
+import { TOPICS_3B } from './topics3b';
+import { cyrillic } from '../lib/pronounce';
 
 const W = (ko, pron, ru, en, example = '', exampleRu = '') => ({ ko, pron, ru, en, example, exampleRu });
 
@@ -541,9 +545,15 @@ const NIKL_LEVEL = {
 };
 const withLevel = (w) => (NIKL_LEVEL[w.ko] ? { ...w, lv: NIKL_LEVEL[w.ko] } : w);
 /** Темы: «самые частые» (начальный набор) + тематические наборы */
+// Одно слово — в одной теме: если оно уже встретилось раньше (в более простой теме), повторно не берём.
+const seen = new Set(STARTER_DECK.map((w) => w.ko));
+const fresh = (t) => ({ ...t, words: t.words.filter((w) => !seen.has(w.ko) && seen.add(w.ko)) });
+const EXTRA = [...TOPICS_1B, ...TOPICS_2B, ...TOPICS_3B].map(fresh).filter((t) => t.words.length);
+const addPron = (w) => (w.pron ? w : { ...w, pron: cyrillic(w.ko) });
+
 export const TOPICS = [
   { id: 'basic', icon: 'star', name: 'Самые частые', level: 1, words: STARTER_DECK.map(withLevel) },
-  ...RAW.map((t) => ({ ...t, level: t.level || 1, words: t.words.map((w) => withLevel({ ...w, source: { topic: t.id, topicName: t.name } })) })),
+  ...[...RAW, ...EXTRA].map((t) => ({ ...t, level: t.level || 1, words: t.words.map((w) => withLevel(addPron({ ...w, source: { topic: t.id, topicName: t.name } }))) })),
 ];
 
 export const topicById = (id) => TOPICS.find((t) => t.id === id);

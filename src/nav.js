@@ -6,6 +6,7 @@ export const NAV = [
   ['reading', 'reading', 'Правила чтения'],
   ['grammar', 'grammar', 'Уроки грамматики'],
   ['cards', 'cards', 'Карточки слов'],
+  ['texts', 'books', 'Тексты и диалоги'],
   ['sep', 'Песни'],
   ['songs', 'music', 'Мои песни'],
   ['dictation', 'headphones', 'Диктант'],

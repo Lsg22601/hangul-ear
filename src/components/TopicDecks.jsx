@@ -1,6 +1,6 @@
 // Слова по темам: готовые наборы порциями + подбор новых слов с ИИ на любую тему.
 import { useMemo, useState } from 'react';
-import { addCards, cardKey, deleteCards } from '../lib/storage';
+import { addCards, cardKey, deleteCards, useStore } from '../lib/storage';
 import { ask } from './Dialog';
 import { useAiSettings, hasKey, PROVIDERS } from '../lib/aiSettings';
 import { speak } from '../lib/tts';
@@ -8,6 +8,7 @@ import { TOPICS } from '../data/topicDecks';
 import Icon from './Icon';
 
 const PORTION = 10;
+const TOPIC_LEVELS = [...new Set(TOPICS.map((t) => t.level))].sort((a, b) => a - b);
 
 export default function TopicDecks({ cards, newPerDay }) {
   const have = useMemo(() => new Set(cards.map((c) => cardKey(c.ko))), [cards]);
@@ -15,6 +16,8 @@ export default function TopicDecks({ cards, newPerDay }) {
   const [msg, setMsg] = useState(null);
   const [aiTopic, setAiTopic] = useState('');
   const [aiFocus, setAiFocus] = useState(0);
+  const myLevel = useStore().level;
+  const [lvl, setLvl] = useState(() => (TOPIC_LEVELS.includes(myLevel) ? myLevel : TOPIC_LEVELS[0]));
 
   const add = (topic, words) => {
     const n = addCards(words);
@@ -52,8 +55,22 @@ export default function TopicDecks({ cards, newPerDay }) {
         Добавляйте темы порциями по {PORTION} слов. Когда тема закончится, ИИ подберёт ещё слов на эту или любую другую тему. Уровни тем и слов сверены со словарём 국립국어원.
       </div>
 
+      <div className="lvl-tabs" role="tablist" style={{ marginTop: 12 }}>
+        {TOPIC_LEVELS.map((n) => {
+          const ws = TOPICS.filter((t) => t.level === n).flatMap((t) => t.words);
+          const got = ws.filter((w) => have.has(cardKey(w.ko))).length;
+          return (
+            <button key={n} role="tab" aria-selected={lvl === n} className={'lvl-tab' + (lvl === n ? ' on' : '')} onClick={() => { setLvl(n); setOpen(null); }} title={`Слова ${n}급: в колоде ${got} из ${ws.length}`}>
+              <b className="ko-word">{n}급</b>
+              <small>{got}/{ws.length}</small>
+              {myLevel === n && <span className="lvl-me" title="Ваш уровень" />}
+            </button>
+          );
+        })}
+      </div>
+
       <div className="topic-grid">
-        {[...TOPICS].sort((a, b) => a.level - b.level).map((t) => {
+        {TOPICS.filter((t) => t.level === lvl).map((t) => {
           const left = t.words.filter((w) => !have.has(cardKey(w.ko)));
           const inDeck = t.words.length - left.length;
           const portion = left.slice(0, PORTION);

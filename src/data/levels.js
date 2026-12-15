@@ -24,7 +24,11 @@ export const TEST_TOP = 4; // выше 4급 тест пока не провер�
 const G = (level, lesson, topic, q, ru, options, why) => ({ kind: 'grammar', level, lesson, topic, q, ru, options, a: 0, why });
 const V = (level, q, options) => ({ kind: 'vocab', level, topic: q, q, ru: 'Что значит это слово?', options, a: 0 });
 
-export const PLACEMENT = [
+import { PLACEMENT_1 } from './placement1';
+import { PLACEMENT_2 } from './placement2';
+import { PLACEMENT_3 } from './placement3';
+
+const BASE = [
   // 1급
   G(1, 'ieyo', '이에요 / 예요', '저는 학생___', 'Я студент', ['이에요', '예요', '을', '에서'], '학생 кончается на согласную → 이에요'),
   G(1, 'topic', '은 / 는', '저___ 마리아예요', 'Меня зовут Мария', ['는', '을', '에', '도'], 'тема «что касается меня» → 는'),
@@ -72,8 +76,18 @@ export const PLACEMENT = [
 ];
 
 /** Вопросы одного уровня: варианты перемешаны, верный ответ помечен заново */
+export const PLACEMENT = [...BASE, ...PLACEMENT_1, ...PLACEMENT_2, ...PLACEMENT_3];
+export const PER_LEVEL = 10;
+
+// 10 случайных вопросов уровня: примерно 7 по грамматике и 3 по словам (если вопросов больше 10).
 export function levelQuestions(n) {
-  return PLACEMENT.filter((q) => q.level === n).map((q) => {
+  const mix = (a) => [...a].sort(() => Math.random() - 0.5);
+  const all = PLACEMENT.filter((q) => q.level === n);
+  const gr = mix(all.filter((q) => q.kind === 'grammar'));
+  const vo = mix(all.filter((q) => q.kind !== 'grammar'));
+  const nv = Math.min(vo.length, Math.max(PER_LEVEL - gr.length, 3));
+  const picked = mix([...vo.slice(0, nv), ...gr.slice(0, PER_LEVEL - nv)]);
+  return picked.map((q) => {
     const order = q.options.map((_, i) => i).sort(() => Math.random() - 0.5);
     return { ...q, options: order.map((i) => q.options[i]), a: order.indexOf(q.a) };
   });
