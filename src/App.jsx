@@ -14,6 +14,7 @@ import Level from './pages/Level';
 import News from './pages/News';
 import Texts from './pages/Texts';
 import WhatsNew from './components/WhatsNew';
+import NewVersion from './components/NewVersion';
 import Icon, { ICONS } from './components/Icon';
 import HotkeyHelp from './components/HotkeyHelp';
 import { useStore, newLeftToday, dayPoints, dailyGoal, fmtDay } from './lib/storage';
@@ -134,6 +135,7 @@ export default function App() {
         </div>
       </main>
       <WhatsNew />
+      <NewVersion />
       {help && <HotkeyHelp page={page} onClose={() => setHelp(false)} />}
       {toast && <div className="toast" role="status"><Icon name="party" />{toast}</div>}
     </>
