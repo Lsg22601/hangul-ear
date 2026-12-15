@@ -1,7 +1,8 @@
 // Уроки грамматики: от самого нужного для песен к более сложному.
 // Каждый урок: объяснение, таблица форм, примеры, мини-тест и шаблон поиска в строках ваших песен.
-// level — уровень (1–6급); уроки 2급 лежат в grammar2.js.
+// level — уровень (1–6급); ещё уроки 1급 — в grammar1b.js, 2급 — в grammar2.js, 3급 — в grammar3.js.
 // quiz: q — предложение с ___, options — варианты, a — номер верного, why — пояснение.
+import { LESSONS_1B } from './grammar1b';
 import { LESSONS_2 } from './grammar2';
 import { LESSONS_3 } from './grammar3';
 
@@ -395,6 +396,7 @@ const LESSONS_1 = [
 
 export const LESSONS = [
   ...LESSONS_1.map((l) => ({ ...l, level: 1 })),
+  ...LESSONS_1B.map((l) => ({ ...l, level: 1 })),
   ...LESSONS_2.map((l) => ({ ...l, level: 2 })),
   ...LESSONS_3.map((l) => ({ ...l, level: 3 })),
 ];

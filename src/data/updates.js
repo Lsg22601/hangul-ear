@@ -3,6 +3,15 @@
 
 export const UPDATES = [
   {
+    id: '2026-12-level1-more',
+    date: '15 декабря 2026',
+    title: '1급 стал полнее',
+    items: [
+      { icon: 'grammar', text: '12 новых уроков 1급: 도, 만, 의, счёт, 있어요, -ㅂ니다 и др.', to: '/grammar' },
+      { icon: 'reading', text: 'Неправильные глаголы: 더워요, 들어요, 몰라요' },
+    ],
+  },
+  {
     id: '2026-12-news-history',
     date: '14 декабря 2026',
     title: 'Все обновления в одном месте',
