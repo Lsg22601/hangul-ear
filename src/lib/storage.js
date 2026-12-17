@@ -57,8 +57,8 @@ function markActive(d) {
 /* ---------- Журнал по дням и цель ---------- */
 
 // Очки за действия: так считается дневная цель и активность на календаре
-export const POINTS = { card: 1, line: 2, letter: 1, speech: 1, grammar: 1, reading: 1, text: 2 };
-export const LOG_LABELS = { card: 'карточки', line: 'строки диктанта', letter: 'алфавит', speech: 'произношение', grammar: 'грамматика', reading: 'правила чтения', text: 'тексты' };
+export const POINTS = { card: 1, line: 2, letter: 1, speech: 1, grammar: 1, reading: 1, text: 2, drill: 1 };
+export const LOG_LABELS = { card: 'карточки', line: 'строки диктанта', letter: 'алфавит', speech: 'произношение', grammar: 'грамматика', reading: 'правила чтения', text: 'тексты', drill: 'тренажёры' };
 
 function bump(d, kind, n = 1) {
   const day = ((d.log ??= {})[fmtDay(new Date())] ??= {});
@@ -124,7 +124,10 @@ export function saveLineProgress(songId, idx, patch) {
     const song = d.songs.find((x) => x.id === songId);
     if (!song) return;
     song.progress ??= {};
-    song.progress[idx] = { ...song.progress[idx], ...patch };
+    const was = song.progress[idx] || {};
+    // для «Тренировки дня»: сколько строк сегодня записано до конца (или открыто)
+    if ((patch.solved || patch.revealed) && !was.solved && !was.revealed && d.today?.day === fmtDay(new Date())) d.today.lines = (d.today.lines || 0) + 1;
+    song.progress[idx] = { ...was, ...patch };
     if (patch.attempts) bump(d, 'line');
     else markActive(d);
   });
@@ -227,6 +230,73 @@ export function gradeCard(id, grade) {
     day.reviews++;
     if (grade === 1) c.fails = (c.fails || 0) + 1;
     bump(d, 'card');
+  });
+}
+
+/* ---------- Тренажёры (похожие звуки, спряжение) ---------- */
+
+/** Ответ в тренажёре: kind — 'sounds' | 'conj', key — группа звуков или форма */
+export function recordDrill(kind, key, ok) {
+  update((d) => {
+    const st = (((d.drills ??= {})[kind] ??= {})[key] ??= { ok: 0, bad: 0 });
+    if (ok) st.ok++;
+    else st.bad++;
+    bump(d, 'drill');
+  });
+}
+
+/* ---------- Тренировка дня ---------- */
+
+/** План тренировки на сегодня: создаётся при первом открытии, хранит отметки шагов */
+export function ensureToday(make) {
+  const day = fmtDay(new Date());
+  if (state.today?.day === day) return state.today;
+  update((d) => { d.today = { day, ...make(d) }; });
+  return state.today;
+}
+
+export function markTodayStep(id) {
+  update((d) => {
+    if (d.today?.day !== fmtDay(new Date())) return;
+    (d.today.done ??= {})[id] = true;
+  });
+}
+
+/** Счётчик журнала за сегодня (сколько карточек, строк и т.п.) */
+export const todayLog = (s, kind) => s.log?.[fmtDay(new Date())]?.[kind] || 0;
+
+/* ---------- Ошибки диктанта ---------- */
+
+/** Сколько раз слово записано с ошибкой, прежде чем оно само станет карточкой */
+export const MISTAKE_LIMIT = 2;
+
+/**
+ * Отметить слова, записанные в диктанте с ошибкой (по разу на строку).
+ * Возвращает слова, которые только что набрали MISTAKE_LIMIT ошибок.
+ */
+export function recordMistakes(words, info) {
+  const hit = [];
+  update((d) => {
+    const m = (d.mistakes ??= {});
+    for (const w of words) {
+      const e = (m[w] ??= { n: 0 });
+      e.n++;
+      e.last = Date.now();
+      e.songId = info.songId;
+      e.songTitle = info.songTitle;
+      e.line = info.line;
+      e.lineRu = info.lineRu || '';
+      if (e.n === MISTAKE_LIMIT) hit.push(w);
+    }
+  });
+  return hit;
+}
+
+/** Слово уже есть в карточках: вернуть его в повторение сегодня */
+export function bringCardBack(id) {
+  update((d) => {
+    const c = d.cards.find((x) => x.id === id);
+    if (c && c.srs.state === 'review' && c.srs.due > Date.now()) c.srs = { ...c.srs, due: Date.now() };
   });
 }
 

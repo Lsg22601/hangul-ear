@@ -48,13 +48,30 @@ self.addEventListener('fetch', (e) => {
   }
 });
 
-// Старые файлы сборки, на которые новая страница уже не ссылается, удаляем из кэша
+// Старые файлы сборки, на которые новая версия уже не ссылается, удаляем из кэша.
+// Страница ссылается на главный файл (index-*.js), а он — на файлы разделов; проверяем по обоим.
 async function pruneAssets(res, cache) {
   try {
     const html = await res.text();
-    for (const key of await cache.keys()) {
-      const name = new URL(key.url).pathname.split('/').pop();
-      if (key.url.includes('/assets/') && name.startsWith('index-') && !html.includes(name)) await cache.delete(key);
+    const entry = html.match(/assets\/index-[\w-]+\.js/)?.[0];
+    if (!entry) return;
+    const main = await fetch(new URL(entry, self.registration.scope));
+    if (!main.ok) return;
+    // обходим ссылки по цепочке: страница → главный файл → разделы → их словари
+    let refs = html + (await main.text());
+    const assets = (await cache.keys()).filter((k) => k.url.includes('/assets/'));
+    const nameOf = (k) => new URL(k.url).pathname.split('/').pop();
+    const live = new Set();
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const k of assets) {
+        const name = nameOf(k);
+        if (live.has(name) || !refs.includes(name)) continue;
+        live.add(name);
+        grew = true;
+        if (name.endsWith('.js')) refs += await (await cache.match(k)).text();
+      }
     }
+    for (const k of assets) if (!live.has(nameOf(k))) await cache.delete(k);
   } catch { /* не страшно */ }
 }

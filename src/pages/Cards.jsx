@@ -22,12 +22,14 @@ const GRADES = [
   [4, 'Легко', 'easy'],
 ];
 
-export default function Cards() {
+export default function Cards({ param }) {
   const s = useStore();
   const cards = s.cards || [];
   const cfg = s.cardSettings;
   const [now, setNow] = useState(Date.now());
-  const [reviewing, setReviewing] = useState(false);
+  // #/cards/review — сразу к повторению (так открывает «Тренировка дня»)
+  const [reviewing, setReviewing] = useState(param === 'review');
+  const fromToday = param === 'review';
   const [editing, setEditing] = useState(null); // null | card
 
   useEffect(() => {
@@ -39,7 +41,7 @@ export default function Cards() {
   const q = queueCounts(cards, newLeft, now);
   const today = todayCardStats(s);
 
-  if (reviewing) return <Review onExit={() => { setReviewing(false); setNow(Date.now()); }} />;
+  if (reviewing) return <Review onExit={() => { if (fromToday) return go('/today'); setReviewing(false); setNow(Date.now()); }} />;
 
   return (
     <>
@@ -105,7 +107,7 @@ export default function Cards() {
 
       {editing && <CardForm key={editing.id} initial={editing} onDone={() => setEditing(null)} />}
 
-      {cards.length > 0 && <CardList cards={cards} now={now} onEdit={(c) => { setEditing(c); setTimeout(() => document.getElementById('card-edit')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); }} />}
+      {cards.length > 0 && <CardList cards={cards} now={now} startGroup={param === 'mistakes' ? 'mistakes' : 'all'} onEdit={(c) => { setEditing(c); setTimeout(() => document.getElementById('card-edit')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); }} />}
     </>
   );
 }
@@ -526,15 +528,18 @@ function CardForm({ initial, onDone }) {
 
 function sourceLabel(src) {
   if (src === 'starter') return <><Icon name="star" />самые частые</>;
+  if (src?.mistakes) return <><Icon name="target" />ошибки · {src.songTitle}</>;
   if (src?.songTitle) return <><Icon name="music" />{src.songTitle}</>;
   if (src?.topicName) return <><Icon name={src.ai ? 'sparkles' : 'books'} />{src.topicName}</>;
   return 'вручную';
 }
 
-function CardList({ cards, now, onEdit }) {
+function CardList({ cards, now, onEdit, startGroup = 'all' }) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
-  const [group, setGroup] = useState('all');
+  const [group, setGroup] = useState(startGroup);
+  const boxRef = useRef(null);
+  useEffect(() => { if (startGroup !== 'all') setTimeout(() => boxRef.current?.scrollIntoView({ behavior: 'smooth' }), 100); }, []);
   const groups = useMemo(() => cardGroups(cards), [cards]);
   const cur = groups.find((g) => g.key === group);
   // тема удалена целиком — возвращаемся ко всем словам
@@ -549,7 +554,7 @@ function CardList({ cards, now, onEdit }) {
   }, [cards, query, filter, group]);
 
   return (
-    <div className="card" style={{ marginTop: 16 }}>
+    <div className="card" style={{ marginTop: 16 }} ref={boxRef}>
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <h3 style={{ margin: 0 }}>{cur ? <>{cur.icon}{cur.label} ({cur.ids.length})</> : `Все слова (${cards.length})`}</h3>
         <div className="row">
@@ -605,6 +610,7 @@ function CardList({ cards, now, onEdit }) {
 function groupOf(c) {
   const s = c.source;
   if (s === 'starter') return { key: 'starter', label: 'самые частые', icon: <Icon name="star" /> };
+  if (s?.mistakes) return { key: 'mistakes', label: 'Мои ошибки', icon: <Icon name="target" /> };
   if (s?.songId || s?.songTitle) return { key: 'song:' + (s.songId || s.songTitle), label: s.songTitle || 'песня', icon: <Icon name="music" /> };
   if (s?.topicName) return { key: 'topic:' + (s.topic && s.topic !== 'custom' ? s.topic : s.topicName), label: s.topicName, icon: <Icon name={s.ai ? 'sparkles' : 'books'} /> };
   return { key: 'manual', label: 'добавлены вручную', icon: <Icon name="pencil" /> };

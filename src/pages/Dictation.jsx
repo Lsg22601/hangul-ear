@@ -15,6 +15,7 @@ import { pronounce } from '../lib/pronounce';
 import { songKnowledge } from '../lib/songWords';
 import SongWords from '../components/SongWords';
 import { go } from '../router';
+import { wrongWords, handleMistakes, MISTAKE_LIMIT } from '../lib/mistakes';
 
 const RATES = [1, 0.75, 0.5];
 const LYRICS_KEY = 'hangul-ear-lyrics-open';
@@ -50,6 +51,8 @@ function DictationInner({ song }) {
   const [ru, setRu] = useState('');
   const [en, setEn] = useState('');
   const [phonetic, setPhonetic] = useState(false);
+  const [caught, setCaught] = useState([]); // слова, которые только что ушли в «Мои ошибки»
+  const counted = useRef(new Set()); // ошибка в слове считается один раз на строку
   const playerRef = useRef(null);
   const inputRef = useRef(null);
   const [showKb, setShowKb] = useState(() => localStorage.getItem('hangul-ear-dict-kb') !== '0');
@@ -89,6 +92,8 @@ function DictationInner({ song }) {
     setInput(p.solved || p.revealed ? line.ko : '');
     setResult(p.solved || p.revealed ? compareLine(line.ko, line.ko) : null);
     setPhonetic(false);
+    setCaught([]);
+    counted.current = new Set();
     setHints(0);
     setShowRef(false);
     setRu(p.userRu || '');
@@ -121,6 +126,9 @@ function DictationInner({ song }) {
       ...(r.perfect ? { solved: true, hints } : {}),
     });
     if (r.perfect) confetti({ el: inputRef.current });
+    const fresh = wrongWords(r).filter((w) => !counted.current.has(w));
+    fresh.forEach((w) => counted.current.add(w));
+    handleMistakes(fresh, song, idx).then((got) => got.length && setCaught((c) => [...c, ...got]));
   };
 
   const hint = () => {
@@ -246,6 +254,16 @@ function DictationInner({ song }) {
                 <DiffView result={result} />
                 <div className="muted">Исправьте ошибки и проверьте снова. Наведите на слог, чтобы увидеть свой вариант.</div>
               </>
+            )}
+            {caught.length > 0 && (
+              <div className="note info mistakes-note">
+                <Icon name="target" />
+                <span>
+                  {caught.map((c, i) => <span key={c.word}>{i > 0 && ', '}<b className="ko-word">{c.ko}</b>{c.action === 'back' && ' (уже в карточках, вернётся сегодня)'}</span>)}
+                  {' '}— ошибка уже {MISTAKE_LIMIT}-й раз, {caught.some((c) => c.action === 'added') ? 'слово добавлено в колоду' : 'слово отправлено на повтор'}{' '}
+                  <a href="#/cards/mistakes">«Мои ошибки»</a>.
+                </span>
+              </div>
             )}
             {finished && (
               <>

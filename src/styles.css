@@ -887,3 +887,49 @@ aside .pin kbd { margin-left: 4px; }
   nav .ico .ic, aside .pin .ico .ic { width: 26px; height: 26px; }
   nav .ico .ic svg, aside .pin .ico .ic svg { width: 17px; height: 17px; }
 }
+
+/* ---------- Тренировка дня ---------- */
+.today-head { margin-bottom: 0; }
+.today-steps { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.today-step { padding: 12px 16px; transition: border-color .15s ease; }
+.today-step.active { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.today-step.done { opacity: .7; }
+.today-step.skip .ts-text b { color: var(--muted); }
+.ts-head { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.today-step.done .ts-head { cursor: default; }
+.ts-num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; font-weight: 700; font-size: 14px;
+  background: var(--panel2); border: 1px solid var(--line); }
+.today-step.active .ts-num { background: var(--accent); border-color: var(--accent); color: #fff; }
+.today-step.done .ts-num { background: var(--tint-green); border-color: var(--ok); color: var(--ok); }
+.ts-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ts-text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ts-body { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.today-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; margin: -8px 0 16px; border-radius: 10px;
+  background: var(--panel2); border: 1px solid var(--line); font-size: 14px; }
+.today-bar > span { flex: 1; min-width: 0; }
+.today-bar.ready { border-color: var(--ok); background: var(--tint-green0); }
+
+/* ---------- Тренажёры ---------- */
+.lvl-tab:has(> .ic) { flex-direction: row; gap: 6px; }
+.drill { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.drill-speak { align-self: center; }
+.drill-opts { justify-content: center; gap: 10px; }
+.drill-opt { position: relative; min-width: 96px; padding: 14px 18px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line);
+  color: var(--text); cursor: pointer; font: inherit; }
+.drill-opt b { font-size: 28px; }
+.drill-opt kbd { position: absolute; top: 4px; right: 6px; font-size: 10px; color: var(--muted); }
+.drill-opt:hover { border-color: var(--accent2); }
+.drill-opt.ok { border-color: var(--ok); background: var(--tint-green); }
+.drill-opt.bad { border-color: var(--bad); background: var(--tint-red); }
+.drill-done { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 0 6px; text-align: center; }
+.drill-done h3 { margin: 0; }
+.conj-q { font-size: 15px; }
+.conj-q > .ko-word { font-size: 26px; }
+.conj-form { margin-top: 4px; font-weight: 600; }
+.c-bad { color: var(--bad); }
+.mistakes-note { margin: 10px 0 0; display: flex; gap: 6px; align-items: flex-start; }
+
+/* ---------- Загрузка раздела ---------- */
+.page-loading { display: flex; align-items: center; gap: 10px; color: var(--muted); padding: 40px 0; }
+.page-loading .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

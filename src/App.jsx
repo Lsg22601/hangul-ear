@@ -1,19 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useRoute, go } from './router';
-import Home from './pages/Home';
-import Alphabet from './pages/Alphabet';
-import Songs from './pages/Songs';
-import Dictation from './pages/Dictation';
-import Settings from './pages/Settings';
-import Cards from './pages/Cards';
-import Reading from './pages/Reading';
-import Grammar from './pages/Grammar';
-import Karaoke from './pages/Karaoke';
-import Stats from './pages/Stats';
-import Level from './pages/Level';
-import News from './pages/News';
-import Texts from './pages/Texts';
 import WhatsNew from './components/WhatsNew';
+import TodayBar from './components/TodayBar';
 import NewVersion from './components/NewVersion';
 import Icon, { ICONS } from './components/Icon';
 import HotkeyHelp from './components/HotkeyHelp';
@@ -24,6 +12,34 @@ import { currentUser, signOut, useSyncStatus, SYNC_LABELS } from './lib/cloud';
 import { NAV, PAGES } from './nav';
 import { applyLook } from './lib/appearance';
 import { confetti } from './lib/confetti';
+
+// Разделы грузятся отдельными файлами: сначала только тот, что открыт, остальные — в фоне после запуска.
+// Так первый экран появляется быстрее, а словари и уроки не мешают входу на сайт.
+const LOADERS = {
+  home: () => import('./pages/Home'),
+  today: () => import('./pages/Today'),
+  drills: () => import('./pages/Drills'),
+  alphabet: () => import('./pages/Alphabet'),
+  songs: () => import('./pages/Songs'),
+  dictation: () => import('./pages/Dictation'),
+  karaoke: () => import('./pages/Karaoke'),
+  settings: () => import('./pages/Settings'),
+  cards: () => import('./pages/Cards'),
+  reading: () => import('./pages/Reading'),
+  grammar: () => import('./pages/Grammar'),
+  stats: () => import('./pages/Stats'),
+  level: () => import('./pages/Level'),
+  news: () => import('./pages/News'),
+  texts: () => import('./pages/Texts'),
+};
+const PAGE_VIEWS = Object.fromEntries(Object.entries(LOADERS).map(([k, f]) => [k, lazy(f)]));
+
+/** Догрузить все разделы в фоне: переходы мгновенные, и всё попадает в кэш для работы без сети */
+function prefetchPages() {
+  const run = () => Object.values(LOADERS).forEach((f) => f().catch(() => {}));
+  if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 4000 });
+  else setTimeout(run, 1500);
+}
 
 const PIN_KEY = 'hangul-ear-menu-pinned';
 const THEME_KEY = 'hangul-ear-theme';
@@ -55,6 +71,8 @@ export default function App() {
     localStorage.setItem(PIN_KEY, pinned ? '0' : '1');
     setPinned(!pinned);
   };
+
+  useEffect(prefetchPages, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -118,21 +136,12 @@ export default function App() {
         </aside>
       </div>
       <main>
-        <div className="page-anim" key={page + '/' + (param || '')}>
-        {page === 'alphabet' ? <Alphabet />
-          : page === 'songs' ? <Songs />
-          : page === 'dictation' ? <Dictation songId={param} />
-          : page === 'karaoke' ? <Karaoke songId={param} />
-          : page === 'settings' ? <Settings />
-          : page === 'cards' ? <Cards />
-          : page === 'reading' ? <Reading rule={param} />
-          : page === 'grammar' ? <Grammar lesson={param} />
-          : page === 'stats' ? <Stats />
-          : page === 'level' ? <Level param={param} />
-          : page === 'news' ? <News />
-          : page === 'texts' ? <Texts text={param} />
-          : <Home />}
-        </div>
+        <TodayBar page={page} />
+        <Suspense fallback={<div className="page-loading"><span className="spinner" />Загрузка…</div>}>
+          <div className="page-anim" key={page + '/' + (param || '')}>
+            <PageView page={page} param={param} />
+          </div>
+        </Suspense>
       </main>
       <WhatsNew />
       <NewVersion />
@@ -140,6 +149,15 @@ export default function App() {
       {toast && <div className="toast" role="status"><Icon name="party" />{toast}</div>}
     </>
   );
+}
+
+function PageView({ page, param }) {
+  const View = PAGE_VIEWS[page] || PAGE_VIEWS.home;
+  const props = {
+    dictation: { songId: param }, karaoke: { songId: param }, reading: { rule: param }, grammar: { lesson: param },
+    level: { param }, texts: { text: param }, cards: { param }, drills: { param },
+  }[page] || {};
+  return <View {...props} />;
 }
 
 /** Почта аккаунта и состояние сохранения в облако внизу меню */

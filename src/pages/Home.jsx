@@ -181,6 +181,8 @@ function DayPanel({ s, cardQ, learned, goal, todayPts, nextSong, nextLesson, les
   const nCards = (s.cards || []).length;
   // все дела на сегодня по порядку важности; первое — большая кнопка «Продолжить»
   const todo = [];
+  const plan = s.today?.day === fmtDay(new Date()) ? s.today : null;
+  if (!plan?.done?.all) todo.push({ icon: 'flame', title: 'Тренировка дня', sub: plan ? 'продолжить с того же шага' : '5 коротких шагов · ~15 мин', to: '/today' });
   if (cardQ.due > 0) todo.push({ icon: 'cards', title: `Карточки: ${cardQ.due} к повторению`, sub: `~${Math.max(2, Math.round(cardQ.due / 4))} мин`, to: '/cards' });
   if (nextSong && nextSong.done > 0) todo.push({ icon: 'headphones', title: `Диктант «${nextSong.song.title}»`, sub: `строка ${nextSong.done + 1} из ${nextSong.total}`, to: '/dictation/' + encodeURIComponent(nextSong.song.id) });
   if (!alphabetDone) todo.push({ icon: 'alphabet', title: 'Тренажёр алфавита', sub: `выучено ${learned} из 24 букв`, to: '/alphabet' });

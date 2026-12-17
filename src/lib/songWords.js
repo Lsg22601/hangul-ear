@@ -20,7 +20,7 @@ const stem = (ko) => {
 };
 
 /** Есть ли слово песни среди карточек (приблизительно: совпадение начала слова с основой) */
-function matcher(cards) {
+export function matcher(cards) {
   const stems = cards.map((c) => ({ s: stem(c.ko), c })).filter((x) => x.s);
   return (w) => {
     let found = null;
