@@ -2,7 +2,7 @@
 // Регистрации нет — владелец приглашает людей по почте из панели Supabase.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from './Icon';
-import { supabase, cloudConfigured, authLinkType, authLinkError, startSync, siteUrl } from '../lib/cloud';
+import { supabase, cloudConfigured, authLinkType, authLinkError, startSync, siteUrl, lastUser } from '../lib/cloud';
 
 const ERRORS = {
   'Invalid login credentials': 'Неверная почта или пароль.',
@@ -27,6 +27,9 @@ export default function AuthGate({ children }) {
     if (!supabase) return;
     let started = null;
     const onUser = async (u) => {
+      // без сети Supabase не может проверить вход (например, истёк токен) — открываем прогресс
+      // последнего вошедшего на этом устройстве; когда сеть появится, вход проверится снова
+      if (!u && !navigator.onLine && lastUser()) u = lastUser();
       if (!u) { started = null; setPhase('login'); return; }
       if (started === u.id) return;
       started = u.id;
@@ -35,12 +38,22 @@ export default function AuthGate({ children }) {
       await Promise.race([startSync(u), new Promise((r) => setTimeout(r, 8000))]);
       setPhase('app');
     };
+    let heard = false;
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      heard = true;
       if (event === 'PASSWORD_RECOVERY') setNeedPw(true);
       // вызовы Supabase внутри обработчика могут зависнуть — выносим их из него
       setTimeout(() => onUser(session?.user ?? null), 0);
     });
-    return () => data.subscription.unsubscribe();
+    // плохая сеть: Supabase долго не отвечает о входе — не держим человека на заставке
+    const slow = setTimeout(() => { if (!heard && lastUser()) onUser(lastUser()); }, 6000);
+    // сайт открыли без сети по сохранённому входу: когда сеть появится, проверяем вход по-настоящему
+    const recheck = async () => {
+      const { data: d } = await supabase.auth.getSession();
+      if (!d.session) { started = null; setPhase('login'); }
+    };
+    window.addEventListener('online', recheck);
+    return () => { data.subscription.unsubscribe(); clearTimeout(slow); window.removeEventListener('online', recheck); };
   }, []);
 
   if (phase === 'noconfig') {

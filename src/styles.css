@@ -933,3 +933,13 @@ aside .pin kbd { margin-left: 4px; }
 .page-loading { display: flex; align-items: center; gap: 10px; color: var(--muted); padding: 40px 0; }
 .page-loading .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.num-ko { font-size: 20px; }
+
+/* ---------- Без сети ---------- */
+.offline-badge { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; margin: -8px 0 16px; border-radius: 10px; font-size: 13px;
+  background: var(--tint-yellow); border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); color: var(--note-text); }
+.offline-badge > span:nth-child(2) { flex: 1; min-width: 200px; }
+.off-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--warn); flex: none; animation: rec-pulse 1.6s infinite; }
+.off-more { flex-basis: 100%; }
+.page-error { max-width: 560px; margin: 40px auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.page-error h3 { margin: 4px 0 0; }

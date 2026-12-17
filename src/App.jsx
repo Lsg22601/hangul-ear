@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useRoute, go } from './router';
 import WhatsNew from './components/WhatsNew';
 import TodayBar from './components/TodayBar';
+import { OfflineBadge, PageBoundary } from './components/Offline';
 import NewVersion from './components/NewVersion';
 import Icon, { ICONS } from './components/Icon';
 import HotkeyHelp from './components/HotkeyHelp';
@@ -136,12 +137,15 @@ export default function App() {
         </aside>
       </div>
       <main>
+        <OfflineBadge />
         <TodayBar page={page} />
-        <Suspense fallback={<div className="page-loading"><span className="spinner" />Загрузка…</div>}>
-          <div className="page-anim" key={page + '/' + (param || '')}>
-            <PageView page={page} param={param} />
-          </div>
-        </Suspense>
+        <PageBoundary key={page}>
+          <Suspense fallback={<div className="page-loading"><span className="spinner" />Загрузка…</div>}>
+            <div className="page-anim" key={page + '/' + (param || '')}>
+              <PageView page={page} param={param} />
+            </div>
+          </Suspense>
+        </PageBoundary>
       </main>
       <WhatsNew />
       <NewVersion />

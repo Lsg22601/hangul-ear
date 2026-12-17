@@ -27,7 +27,28 @@ const TABLE = 'progress';
 const OWNER = 'hangul-ear-owner'; // чей прогресс лежит в этом браузере
 const SYNCED = 'hangul-ear-synced-at'; // какая локальная версия уже в облаке
 const REMOTE_AT = 'hangul-ear-remote-at'; // updated_at облачной версии, которую мы видели
-const LOCAL_KEYS = [STORE_KEY, 'hangul-ear-saved-at', OWNER, SYNCED, REMOTE_AT];
+const LAST_USER = 'hangul-ear-last-user'; // {id, email} последнего входа: чтобы открыть сайт без сети
+const LOCAL_KEYS = [STORE_KEY, 'hangul-ear-saved-at', OWNER, SYNCED, REMOTE_AT, LAST_USER];
+
+/** Последний вошедший на этом устройстве (для запуска без сети, когда Supabase не может проверить вход) */
+export function lastUser() {
+  try {
+    const u = JSON.parse(localStorage.getItem(LAST_USER) || 'null');
+    return u?.id && localStorage.getItem(OWNER) === u.id ? u : null;
+  } catch {
+    return null;
+  }
+}
+
+/* ---------- Есть ли сеть ---------- */
+
+const netSubs = new Set();
+const onNet = () => netSubs.forEach((f) => f());
+window.addEventListener('online', onNet);
+window.addEventListener('offline', onNet);
+export function useOnline() {
+  return useSyncExternalStore((cb) => { netSubs.add(cb); return () => netSubs.delete(cb); }, () => navigator.onLine);
+}
 
 /* ---------- Состояние синхронизации для интерфейса ---------- */
 
@@ -66,6 +87,12 @@ async function doPush() {
   clearTimeout(timer);
   timer = null;
   if (!user || !pending()) return;
+  // вход был без сети: сначала сверка с облаком (она сама отправит правки), отдельно от очереди
+  if (!reconciled) {
+    setStatus(navigator.onLine ? 'pending' : 'offline');
+    if (navigator.onLine) setTimeout(reconcileOnce, 0);
+    return;
+  }
   const at = localSavedAt();
   setStatus('saving');
   const { data, error } = await supabase
@@ -97,7 +124,9 @@ function schedule() {
 
 /** Взять облачную версию, если она новее того, что есть здесь */
 async function pull() {
-  if (!user || pending()) return;
+  if (!user) return;
+  if (!reconciled) return reconcileOnce();
+  if (pending()) return;
   try {
     const remote = await fetchRemote();
     if (remote && remote.updated_at !== localStorage.getItem(REMOTE_AT)) applyRemote(remote);
@@ -119,7 +148,12 @@ function onVisibility() {
   else pull();
 }
 function onOnline() {
-  if (pending()) pushNow();
+  if (!reconciled) reconcileOnce();
+  else if (pending()) pushNow();
+  else pull();
+}
+function onOffline() {
+  setStatus('offline');
 }
 
 /** Сколько всего сделано: чтобы при первом входе не затереть больший прогресс меньшим */
@@ -130,10 +164,49 @@ function progressScore(s) {
   return (s.cards?.length || 0) * 3 + lines * 3 + (s.songs?.length || 0) * 5 + (s.days?.length || 0) * 2 + letters + Object.keys(s.grammar || {}).length * 2;
 }
 
+let legacyLogin = false; // первый вход в этом браузере (прогресс из времени до аккаунтов)
+let reconciled = false; // прогресс устройства уже сверен с облаком после входа
+
+/** Свести прогресс устройства и облака. Пока это не удалось, изменения в облако не отправляются */
+async function reconcile() {
+  try {
+    const remote = await fetchRemote();
+    reconciled = true;
+    if (!remote) {
+      // первый вход: переносим в облако то, что уже есть на устройстве
+      localStorage.setItem('hangul-ear-saved-at', String(Math.max(1, localSavedAt())));
+      await pushNow();
+    } else if (legacyLogin && progressScore(getState()) > progressScore(remote.data)) {
+      // в этом браузере прогресса больше, чем в облаке (например, учились тут до появления аккаунтов)
+      localStorage.setItem('hangul-ear-saved-at', String(Date.now()));
+      await pushNow();
+    } else if (pending() && localSavedAt() > Date.parse(remote.updated_at)) {
+      await pushNow(); // правки, сделанные здесь без сети, новее облачных
+    } else {
+      applyRemote(remote);
+    }
+    // хозяин данных в браузере запоминается только после удачной сверки с облаком
+    localStorage.setItem(OWNER, user.id);
+  } catch (e) {
+    reconciled = false;
+    console.error('Облако: не удалось загрузить прогресс', e);
+    setStatus(navigator.onLine ? 'error' : 'offline');
+  }
+}
+
+let reconciling = null;
+/** Одна сверка за раз (её могут запросить и сеть, и вкладка, и правка прогресса) */
+function reconcileOnce() {
+  if (!user || reconciled || !navigator.onLine) return Promise.resolve();
+  reconciling ??= reconcile().finally(() => { reconciling = null; });
+  return reconciling;
+}
+
 /** После входа: свести прогресс этого браузера и облака, дальше сохранять автоматически */
 export async function startSync(u) {
   user = u;
   setStatus('loading');
+  if (u.email) localStorage.setItem(LAST_USER, JSON.stringify({ id: u.id, email: u.email }));
   const owner = localStorage.getItem(OWNER);
   const legacy = !owner; // прогресс из времени до аккаунтов (или первый вход в этом браузере)
   if (owner !== u.id) {
@@ -150,40 +223,38 @@ export async function startSync(u) {
     localStorage.removeItem(REMOTE_AT);
   }
 
-  try {
-    const remote = await fetchRemote();
-    if (!remote) {
-      // первый вход: переносим в облако то, что уже есть на устройстве
-      localStorage.setItem('hangul-ear-saved-at', String(Math.max(1, localSavedAt())));
-      await pushNow();
-    } else if (legacy && progressScore(getState()) > progressScore(remote.data)) {
-      // в этом браузере прогресса больше, чем в облаке (например, учились тут до появления аккаунтов)
-      localStorage.setItem('hangul-ear-saved-at', String(Date.now()));
-      await pushNow();
-    } else if (pending() && localSavedAt() > Date.parse(remote.updated_at)) {
-      await pushNow(); // правки, сделанные здесь без сети, новее облачных
-    } else {
-      applyRemote(remote);
-    }
-    // хозяин данных в браузере запоминается только после удачной сверки с облаком
-    localStorage.setItem(OWNER, u.id);
-  } catch (e) {
-    console.error('Облако: не удалось загрузить прогресс', e);
-    setStatus('offline');
-  }
+  legacyLogin = legacy;
+  reconciled = false;
+  // без сети сверку с облаком не ждём: сайт открывается сразу, сверимся, когда сеть появится
+  if (navigator.onLine) await reconcileOnce();
+  else setStatus('offline');
 
   unsubStore?.();
   unsubStore = subscribeStore(() => { if (pending()) schedule(); });
   document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('online', onOnline);
+  window.addEventListener('offline', onOffline);
+  if (!navigator.onLine) setStatus('offline');
 }
 
 /** Выйти: дослать изменения, убрать прогресс аккаунта из браузера */
 export async function signOut() {
+  if (!reconciled) await reconcileOnce();
   if (pending()) await pushNow();
+  if (pending()) {
+    // не удалось отправить (обычно нет сети): при выходе прогресс с устройства удаляется
+    const { ask } = await import('../components/Dialog');
+    const ok = await ask({
+      title: 'Прогресс ещё не в облаке',
+      text: ['Последние занятия сохранены только на этом устройстве: нет связи с облаком.', 'Если выйти сейчас, они пропадут. Лучше дождаться интернета — прогресс отправится сам.'],
+      ok: 'Всё равно выйти', danger: true,
+    });
+    if (!ok) return;
+  }
   unsubStore?.();
   document.removeEventListener('visibilitychange', onVisibility);
   window.removeEventListener('online', onOnline);
+  window.removeEventListener('offline', onOffline);
   user = null;
   await supabase.auth.signOut();
   LOCAL_KEYS.forEach((k) => localStorage.removeItem(k));

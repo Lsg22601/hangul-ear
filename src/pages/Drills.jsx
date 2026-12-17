@@ -1,23 +1,24 @@
-// Тренажёры: похожие звуки на слух и спряжение глаголов. Оба можно встроить в «Тренировку дня» (count + onDone).
+// Тренажёры: похожие звуки, числа на слух и спряжение. Их можно встроить в «Тренировку дня» (count + onDone).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore, recordDrill } from '../lib/storage';
 import { SOUND_GROUPS } from '../data/soundPairs';
 import { VERBS, FORMS, TYPES, TYPE_NAMES, conjugate, explain, verbType } from '../lib/conjugate';
 import { compareLine } from '../lib/compare';
+import { NUMBER_KINDS, checkNumber } from '../lib/numbers';
 import { speak, hasKoreanVoice } from '../lib/tts';
 import DiffView from '../components/DiffView';
 import Icon from '../components/Icon';
 import { confetti } from '../lib/confetti';
 import { go } from '../router';
 
-const TABS = [['sounds', 'headphones', 'Похожие звуки'], ['conj', 'pen', 'Спряжение']];
+const TABS = [['sounds', 'headphones', 'Похожие звуки'], ['numbers', 'hash', 'Числа на слух'], ['conj', 'pen', 'Спряжение']];
 
 export default function Drills({ param }) {
-  const tab = param === 'conj' ? 'conj' : 'sounds';
+  const tab = TABS.some((t) => t[0] === param) ? param : 'sounds';
   return (
     <>
       <h1>Тренажёры</h1>
-      <p className="sub">Короткие упражнения на то, что труднее всего в диктантах: различать звуки на слух и ставить глагол в нужную форму.</p>
+      <p className="sub">Короткие упражнения на то, что труднее всего в диктантах: различать звуки и числа на слух и ставить глагол в нужную форму.</p>
       <div className="lvl-tabs" role="tablist">
         {TABS.map(([id, icon, name]) => (
           <button key={id} role="tab" className={'lvl-tab' + (tab === id ? ' on' : '')} onClick={() => go('/drills/' + id)}>
@@ -25,7 +26,7 @@ export default function Drills({ param }) {
           </button>
         ))}
       </div>
-      {tab === 'sounds' ? <SoundDrill key="s" /> : <ConjDrill key="c" />}
+      {tab === 'sounds' ? <SoundDrill key="s" /> : tab === 'numbers' ? <NumberDrill key="n" /> : <ConjDrill key="c" />}
     </>
   );
 }
@@ -148,6 +149,135 @@ export function SoundDrill({ count = 10, onDone, embedded }) {
             </>
           )}
           {picked == null && <div className="muted" style={{ textAlign: 'center' }}>Клавиши 1–{q.options.length} — ответ, R — послушать ещё раз</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Числа на слух ---------- */
+
+export function NumberDrill({ count = 10, onDone, embedded }) {
+  const s = useStore();
+  const stats = s.drills?.numbers || {};
+  const [on, setOn] = useState(() => new Set(NUMBER_KINDS.map((k) => k.id)));
+  const [slow, setSlow] = useState(false);
+  const [q, setQ] = useState(null);
+  const [input, setInput] = useState('');
+  const [res, setRes] = useState(null); // true | false
+  const [n, setN] = useState(0);
+  const [score, setScore] = useState(0);
+  const inputRef = useRef(null);
+  const finished = n >= count && res == null;
+  const say = (text, r = slow ? 0.6 : 0.9) => speak(text, { rate: r });
+
+  const ask = (kinds = on) => {
+    const list = NUMBER_KINDS.filter((k) => kinds.has(k.id));
+    const k = weighted(list.length ? list : NUMBER_KINDS, (x) => 0.5 + ((stats[x.id]?.bad || 0) + 1) / ((stats[x.id]?.ok || 0) + 1));
+    const t = k.make(s.level || 1);
+    setQ({ k, ...t });
+    setInput('');
+    setRes(null);
+    setTimeout(() => { say(t.ko); inputRef.current?.focus(); }, 120);
+  };
+  useEffect(() => { ask(); }, []);
+
+  const check = () => {
+    if (res != null) return next();
+    if (!q || !input.trim()) return say(q.ko);
+    const ok = checkNumber(q.k.id, input, q.answer);
+    setRes(ok);
+    if (ok) setScore((x) => x + 1);
+    recordDrill('numbers', q.k.id, ok);
+    setN((x) => x + 1);
+  };
+  const next = () => {
+    if (n >= count) { setRes(null); if (score / count >= 0.8) confetti({ count: 50 }); onDone?.(score, count); return; }
+    ask();
+  };
+  const restart = () => { setN(0); setScore(0); ask(); };
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (res != null && e.key === 'Enter' && !e.target.closest?.('input, textarea')) { e.preventDefault(); next(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const toggle = (id) => {
+    const x = new Set(on);
+    if (x.has(id) && x.size > 1) x.delete(id); else x.add(id);
+    setOn(x);
+    ask(x);
+  };
+
+  return (
+    <div className={embedded ? '' : 'card'} style={embedded ? null : { marginTop: 16 }}>
+      {!embedded && (
+        <>
+          <div className="muted">Послушайте и запишите цифрами. В корейском две системы счёта: 일, 이, 삼 — для денег, минут, дат и телефонов; 하나, 둘, 셋 — для штук, людей, возраста и часов.</div>
+          <div className="topic-filter">
+            {NUMBER_KINDS.map((k) => {
+              const a = acc(stats[k.id]);
+              return (
+                <button key={k.id} className={'chip' + (on.has(k.id) ? ' on' : '')} onClick={() => toggle(k.id)}>
+                  {k.name}{a != null && <small className={a >= 80 ? 'c-ok' : a < 60 ? 'c-bad' : ''}> {a}%</small>}
+                </button>
+              );
+            })}
+            <label className="chip"><input type="checkbox" checked={slow} onChange={(e) => setSlow(e.target.checked)} /> <Icon name="turtle" />медленно</label>
+          </div>
+          {!hasKoreanVoice() && <div className="note warn"><Icon name="speaker" />В браузере нет корейского голоса — звук может не играть.</div>}
+        </>
+      )}
+
+      {finished ? (
+        <div className="drill-done">
+          <Icon name={score / count >= 0.8 ? 'party' : 'target'} size={48} solo />
+          <h3>Верно {score} из {count}</h3>
+          {!embedded && <button className="btn" onClick={restart}><Icon name="refresh" />Ещё раунд</button>}
+        </div>
+      ) : q && (
+        <div className="drill">
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <span className="muted">Вопрос {Math.min(n + (res == null ? 1 : 0), count)} из {count} · верно {score}</span>
+            <span className="tag">{q.k.name}</span>
+          </div>
+          <div className="row" style={{ justifyContent: 'center' }}>
+            <button className="speak-btn" onClick={() => { say(q.ko); inputRef.current?.focus(); }} title="Послушать ещё раз (Esc)"><Icon name="speaker" plain solo /></button>
+            <button className="btn sec sm" onClick={() => { say(q.ko, 0.55); inputRef.current?.focus(); }}><Icon name="snail" />Ещё медленнее</button>
+          </div>
+          {q.q && <div className="muted" style={{ textAlign: 'center' }}>{q.q}</div>}
+          <input
+            ref={inputRef}
+            className="big-input"
+            inputMode={q.k.id === 'time' || q.k.id === 'date' ? 'decimal' : 'numeric'}
+            value={input}
+            disabled={res != null}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') { e.preventDefault(); check(); }
+              if (e.key === 'Escape') { e.preventDefault(); say(q.ko); }
+            }}
+            placeholder={q.k.hint}
+          />
+          {res != null ? (
+            <>
+              <div className={res ? 'ok-msg' : 'bad'}>
+                <Icon name={res ? 'ok' : 'error'} />{res ? 'Верно: ' : 'Правильно: '}<b>{q.show}</b>
+              </div>
+              <div className="num-ko"><span className="ko-word">{q.ko}</span> <button className="btn sec xs" onClick={() => say(q.ko)}><Icon name="speaker" solo /></button></div>
+              <div className="row" style={{ marginTop: 6 }}>
+                <button className="btn" onClick={next}>{n >= count ? 'Итог' : 'Дальше'} (Enter)</button>
+              </div>
+            </>
+          ) : (
+            <div className="row">
+              <button className="btn" onClick={check}>Проверить (Enter)</button>
+              <span className="muted">Esc — послушать ещё раз</span>
+            </div>
+          )}
         </div>
       )}
     </div>
