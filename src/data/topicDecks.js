@@ -4,6 +4,7 @@ import { STARTER_DECK } from './starterDeck';
 import { TOPICS_1B } from './topics1b';
 import { TOPICS_2B } from './topics2b';
 import { TOPICS_3B } from './topics3b';
+import { TOPICS_4 } from './topics4';
 import { cyrillic } from '../lib/pronounce';
 
 const W = (ko, pron, ru, en, example = '', exampleRu = '') => ({ ko, pron, ru, en, example, exampleRu });
@@ -548,7 +549,7 @@ const withLevel = (w) => (NIKL_LEVEL[w.ko] ? { ...w, lv: NIKL_LEVEL[w.ko] } : w)
 // Одно слово — в одной теме: если оно уже встретилось раньше (в более простой теме), повторно не берём.
 const seen = new Set(STARTER_DECK.map((w) => w.ko));
 const fresh = (t) => ({ ...t, words: t.words.filter((w) => !seen.has(w.ko) && seen.add(w.ko)) });
-const EXTRA = [...TOPICS_1B, ...TOPICS_2B, ...TOPICS_3B].map(fresh).filter((t) => t.words.length);
+const EXTRA = [...TOPICS_1B, ...TOPICS_2B, ...TOPICS_3B, ...TOPICS_4].map(fresh).filter((t) => t.words.length);
 const addPron = (w) => (w.pron ? w : { ...w, pron: cyrillic(w.ko) });
 
 export const TOPICS = [

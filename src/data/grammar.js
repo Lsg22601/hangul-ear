@@ -8,6 +8,7 @@ import { LESSONS_3 } from './grammar3';
 import { LESSONS_1C } from './grammar1c';
 import { LESSONS_2B } from './grammar2b';
 import { LESSONS_3B } from './grammar3b';
+import { LESSONS_4 } from './grammar4';
 
 const LESSONS_1 = [
   {
@@ -405,6 +406,7 @@ export const LESSONS = [
   ...LESSONS_2B.map((l) => ({ ...l, level: 2 })),
   ...LESSONS_3.map((l) => ({ ...l, level: 3 })),
   ...LESSONS_3B.map((l) => ({ ...l, level: 3 })),
+  ...LESSONS_4.map((l) => ({ ...l, level: 4 })),
 ];
 
 export const lessonsOfLevel = (n) => LESSONS.filter((l) => l.level === n);

@@ -52,7 +52,7 @@ export default function TopicDecks({ cards, newPerDay }) {
     <div className="card" style={{ marginTop: 16 }}>
       <h3><Icon name="books" />Слова по темам</h3>
       <div className="muted">
-        Добавляйте темы порциями по {PORTION} слов. Когда тема закончится, ИИ подберёт ещё слов на эту или любую другую тему. Уровни тем и слов сверены со словарём 국립국어원.
+        Добавляйте темы порциями по {PORTION} слов. Когда тема закончится, ИИ подберёт ещё слов на эту или любую другую тему. Слова 1–3급 сверены со словарём 국립국어원; темы 4급 подобраны по программе TOPIK II и пока не сверены.
       </div>
 
       <div className="lvl-tabs" role="tablist" style={{ marginTop: 12 }}>
