@@ -1,6 +1,7 @@
 // «Тренировка дня»: готовый маршрут на 10–15 минут из того, что пора сделать именно сегодня.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useStore, ensureToday, markTodayStep, todayLog, newLeftToday, isLessonDone, logActivity, songStats, fmtDay } from '../lib/storage';
+import { useStore, ensureToday, markTodayStep, todayLog, newLeftToday, isLessonDone, logActivity, songStats, fmtDay, textDictDone } from '../lib/storage';
+import { TEXTS, textsOfLevel } from '../data/texts';
 import { queueCounts } from '../lib/srs';
 import { LESSONS, lessonById } from '../data/grammar';
 import { SoundDrill, ConjDrill } from './Drills';
@@ -25,6 +26,12 @@ function pickLesson(s) {
   const weak = (s.placement?.weak || []).map(lessonById).filter(Boolean);
   const next = [...weak, ...LESSONS.filter((l) => l.level >= lvl), ...LESSONS].find((l) => !isLessonDone(s, l.id));
   return next ? { id: next.id, review: false } : null;
+}
+
+/** Без непройденных песен диктант берётся из текстов вашего уровня */
+function pickText(s) {
+  const open = (list) => list.find((x) => textDictDone(s.texts?.[x.id], x) < x.lines.length);
+  return open(textsOfLevel(s.level || 1)) || open(TEXTS) || null;
 }
 
 function makePlan(d) {
@@ -54,6 +61,7 @@ function Plan({ s, t }) {
   const celebrated = useRef(false);
 
   const song = s.songs.find((x) => x.id === t.songId);
+  const dText = !song ? pickText(s) : null;
   const lesson = t.lesson && lessonById(t.lesson.id);
   const cardsP = tripProgress(s, 'cards');
   const dictP = tripProgress(s, 'dictation');
@@ -67,9 +75,9 @@ function Plan({ s, t }) {
     },
     { id: 'sounds', icon: 'headphones', title: 'Похожие звуки на слух', sub: '8 вопросов', done: !!t.done?.sounds, min: 2 },
     {
-      id: 'dictation', icon: 'music', title: song ? `Диктант «${song.title}»` : 'Диктант',
-      sub: song ? `${Math.min(dictP.got, DICT_LINES)} из ${DICT_LINES} строк` : 'все песни пройдены — добавьте новую',
-      done: !song || dictP.got >= DICT_LINES, skip: !song, min: 4,
+      id: 'dictation', icon: song ? 'music' : 'books', title: song ? `Диктант «${song.title}»` : dText ? `Диктант по тексту «${dText.title}»` : 'Диктант',
+      sub: song || dText ? `${Math.min(dictP.got, DICT_LINES)} из ${DICT_LINES} строк` : 'все песни и тексты пройдены',
+      done: !(song || dText) || dictP.got >= DICT_LINES, skip: !(song || dText), min: 4,
     },
     {
       id: 'grammar', icon: 'grammar', title: lesson ? `${t.lesson.review ? 'Повторить' : 'Новый урок'}: ${lesson.title}` : 'Грамматика',
@@ -136,7 +144,7 @@ function Plan({ s, t }) {
                   {st.id === 'sounds' && <SoundDrill embedded count={8} onDone={() => finish('sounds')} />}
                   {st.id === 'dictation' && (
                     <div className="row">
-                      <button className="btn" onClick={() => leave('dictation', '/dictation/' + encodeURIComponent(song.id))}><Icon name="headphones" />К диктанту</button>
+                      <button className="btn" onClick={() => leave('dictation', song ? '/dictation/' + encodeURIComponent(song.id) : '/texts/' + dText.id + '/dict')}><Icon name="headphones" />К диктанту</button>
                       <span className="muted">Запишите {DICT_LINES} строки, затем вернитесь с плашки сверху.</span>
                     </div>
                   )}

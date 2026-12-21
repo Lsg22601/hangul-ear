@@ -943,3 +943,18 @@ aside .pin kbd { margin-left: 4px; }
 .off-more { flex-basis: 100%; }
 .page-error { max-width: 560px; margin: 40px auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .page-error h3 { margin: 4px 0 0; }
+
+/* Диктант по словам */
+.wsteps-line { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 4px 0 10px; font-size: 20px; letter-spacing: 1px; }
+.wstep { color: var(--muted); font-family: inherit; }
+.wstep.done { color: var(--ok); }
+.wstep.cur { color: var(--accent); font-weight: 600; }
+
+/* Собери строку */
+.order-answer { min-height: 52px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px; margin: 12px 0 8px;
+  border: 1px dashed var(--line); border-radius: 10px; }
+.order-answer.ok { border-style: solid; border-color: var(--ok); }
+.order-answer.bad { border-style: solid; border-color: var(--bad); }
+.order-answer .chip, .order-bank .chip { font-size: 17px; padding: 8px 14px; }
+.order-bank { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.order-bank .chip.used { opacity: .25; }

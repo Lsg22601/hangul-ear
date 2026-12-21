@@ -359,6 +359,22 @@ export function saveTextResult(id, score, total) {
   });
 }
 
+/** Диктант по тексту: прогресс строки (как у песен: solved / revealed / best / attempts) */
+export function saveTextLine(id, idx, patch) {
+  update((d) => {
+    const t = ((d.texts ??= {})[id] ??= { best: 0, total: 0, tries: 0 });
+    const dict = (t.dict ??= {});
+    const was = dict[idx] || {};
+    if ((patch.solved || patch.revealed) && !was.solved && !was.revealed && d.today?.day === fmtDay(new Date())) d.today.lines = (d.today.lines || 0) + 1;
+    dict[idx] = { ...was, ...patch };
+    if (patch.attempts) bump(d, 'line');
+    else markActive(d);
+  });
+}
+
+/** Сколько строк текста записано в диктанте (верно или с показанным ответом) */
+export const textDictDone = (t, text) => text.lines.filter((_, i) => t?.dict?.[i]?.solved || t?.dict?.[i]?.revealed).length;
+
 /** Текст пройден: на вопросы ответили хотя бы на 80% */
 export const textDone = (t) => !!t && t.best / t.total >= 0.8;
 

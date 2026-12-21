@@ -8,8 +8,8 @@ export function useRoute() {
     window.addEventListener('hashchange', f);
     return () => window.removeEventListener('hashchange', f);
   }, []);
-  const [page = 'home', param] = hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
-  return { page: page || 'home', param };
+  const [page = 'home', param, sub] = hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  return { page: page || 'home', param, sub };
 }
 
 export function go(path) {

@@ -1,19 +1,26 @@
 // Тексты и диалоги по уровням: чтение и аудирование с вопросами, как в TOPIK.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { textById, textsOfLevel } from '../data/texts';
 import { LEVELS } from '../data/levels';
-import { useStore, saveTextResult, textDone, logActivity } from '../lib/storage';
-import { speak, stopSpeak } from '../lib/tts';
+import { useStore, saveTextResult, textDone, logActivity, saveTextLine, textDictDone } from '../lib/storage';
+import { compareLine } from '../lib/compare';
+import { pronounce } from '../lib/pronounce';
+import { wrongWords, handleMistakes, MISTAKE_LIMIT } from '../lib/mistakes';
+import DiffView from '../components/DiffView';
+import WordSteps from '../components/WordSteps';
+import { ReadingLine } from '../components/Pronunciation';
+import { speak, stopSpeak, hasKoreanVoice } from '../lib/tts';
 import { go } from '../router';
 import Icon from '../components/Icon';
 import { confetti } from '../lib/confetti';
 
 const LVLS = LEVELS.filter((l) => textsOfLevel(l.n).length > 0);
 
-export default function Texts({ text }) {
+export default function Texts({ text, mode }) {
   const s = useStore();
   const [tab, setTab] = useState(() => (LVLS.some((l) => l.n === s.level) ? s.level : LVLS[0]?.n || 1));
   const t = text && textById(text);
+  if (t && mode === 'dict') return <TextDictation key={t.id + '-d'} text={t} />;
   if (t) return <Reader key={t.id} text={t} />;
 
   const list = textsOfLevel(tab);
@@ -54,7 +61,8 @@ export default function Texts({ text }) {
                     <div className="lesson-meta">
                       <span className="pill">{x.kind === 'dialog' ? 'диалог' : 'текст'}</span>
                       <span className="muted">{x.questions.length} вопр.</span>
-                      {r && <span className="muted">результат: {r.best}/{r.total}</span>}
+                      {r?.tries > 0 && <span className="muted">результат: {r.best}/{r.total}</span>}
+                      {textDictDone(r, x) > 0 && <span className="muted"><Icon name="pen" />диктант {textDictDone(r, x)}/{x.lines.length}</span>}
                     </div>
                   </div>
                 </div>
@@ -121,6 +129,7 @@ function Reader({ text }) {
               <Icon name={listen ? 'eyeOff' : 'headphones'} />{listen ? 'Аудирование: вкл' : 'Только на слух'}
             </button>
             <button className="btn sec sm" onClick={() => setShowRu((v) => !v)} disabled={hidden}><Icon name="globe" />{showRu ? 'Скрыть перевод' : 'Перевод'}</button>
+            <button className="btn sec sm" onClick={() => { stopSpeak(); go('/texts/' + text.id + '/dict'); }} title="Записать текст на слух строка за строкой"><Icon name="pen" />Диктант{textDictDone(r, text) > 0 ? ` ${textDictDone(r, text)}/${text.lines.length}` : ''}</button>
           </div>
           <span className="muted">{text.kind === 'dialog' ? 'диалог' : 'текст'} · {text.lines.length} строк</span>
         </div>
@@ -175,6 +184,167 @@ function Reader({ text }) {
           <button className="btn sec" onClick={() => go('/texts/' + next.id)}>Следующий текст: {next.title} →</button>
         </div>
       )}
+    </>
+  );
+}
+
+/* ---------- Диктант по тексту: строка звучит (синтез речи), её надо записать хангылем ---------- */
+
+const RATES = [0.95, 0.75, 0.5];
+const firstOpen = (r, text) => { const i = text.lines.findIndex((_, k) => !r?.dict?.[k]?.solved && !r?.dict?.[k]?.revealed); return i < 0 ? 0 : i; };
+
+function TextDictation({ text }) {
+  const s = useStore();
+  const r = s.texts?.[text.id];
+  const [idx, setIdx] = useState(() => firstOpen(r, text));
+  const [input, setInput] = useState('');
+  const [result, setResult] = useState(null);
+  const [rate, setRate] = useState(0.95);
+  const [byWords, setByWords] = useState(false);
+  const [phonetic, setPhonetic] = useState(false);
+  const [caught, setCaught] = useState([]);
+  const counted = useRef(new Set());
+  const inputRef = useRef(null);
+  const started = useRef(false);
+  const line = text.lines[idx];
+  const prog = r?.dict?.[idx] || {};
+  const finished = !!(prog.solved || prog.revealed);
+  const done = textDictDone(r, text);
+  // для «Моих ошибок»: текст выглядит как песня (id, title, lines)
+  const asSong = useMemo(() => ({ id: 'text:' + text.id, title: text.title, lines: text.lines }), [text.id]);
+
+  const play = (rt = rate) => { started.current = true; speak(line.ko, { rate: rt }); inputRef.current?.focus(); };
+  useEffect(() => {
+    const p = r?.dict?.[idx] || {};
+    const open = p.solved || p.revealed;
+    setInput(open ? line.ko : '');
+    setResult(open ? compareLine(line.ko, line.ko) : null);
+    setByWords(false); setPhonetic(false); setCaught([]);
+    counted.current = new Set();
+    if (started.current && !open) setTimeout(() => speak(line.ko, { rate }), 150);
+    inputRef.current?.focus();
+  }, [idx]);
+  useEffect(() => () => stopSpeak(), []);
+
+  const noteMistakes = (words) => {
+    const fresh = words.filter((w) => !counted.current.has(w));
+    fresh.forEach((w) => counted.current.add(w));
+    handleMistakes(fresh, asSong, idx).then((got) => got.length && setCaught((c) => [...c, ...got]));
+  };
+  const next = () => { if (idx < text.lines.length - 1) setIdx(idx + 1); };
+  const check = () => {
+    started.current = true;
+    if (finished) return next();
+    if (!input.trim()) return play();
+    const res = compareLine(line.ko, input);
+    setResult(res);
+    setPhonetic(!res.perfect && compareLine(pronounce(line.ko).said, input).accuracy > res.accuracy + 0.05);
+    saveTextLine(text.id, idx, { best: Math.max(prog.best ?? 0, res.accuracy), attempts: (prog.attempts || 0) + 1, ...(res.perfect ? { solved: true } : {}) });
+    if (res.perfect) confetti({ el: inputRef.current });
+    noteMistakes(wrongWords(res));
+  };
+  const reveal = () => {
+    setInput(line.ko);
+    setResult(compareLine(line.ko, line.ko));
+    saveTextLine(text.id, idx, { revealed: true, best: prog.best ?? 0, attempts: (prog.attempts || 0) + 1 });
+  };
+  const wordsDone = (wrong) => {
+    setInput(line.ko);
+    setResult(compareLine(line.ko, line.ko));
+    saveTextLine(text.id, idx, { solved: true, words: true, best: Math.max(prog.best ?? 0, wrong.length ? 0.8 : 1), attempts: (prog.attempts || 0) + 1 });
+    confetti({ el: inputRef.current });
+    noteMistakes(wrong);
+  };
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape' && !byWords) { e.preventDefault(); play(); }
+      if (e.key === 'Enter' && finished && !e.target.closest?.('textarea, input, button')) { e.preventDefault(); next(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  return (
+    <>
+      <button className="btn sec sm" onClick={() => go('/texts/' + text.id)}>← К тексту и вопросам</button>
+      <h1 style={{ marginTop: 10 }}>Диктант: {text.title} <span className={'pill ko-word lvl-pill l' + text.level}>{text.level}급</span></h1>
+      <p className="sub">Строка {idx + 1} из {text.lines.length} · записано {done}. Слушайте и пишите хангылем — как в диктанте по песням, только голос ровный и без музыки.</p>
+      {!hasKoreanVoice() && <div className="note warn"><Icon name="speaker" />В браузере нет корейского голоса — звук может не играть.</div>}
+      {done === text.lines.length && <div className="note ok"><Icon name="party" />Весь текст записан на слух! Теперь можно ответить на вопросы — <a href={'#/texts/' + text.id}>к тексту</a>.</div>}
+
+      <div className="timeline" style={{ marginTop: 12 }}>
+        {text.lines.map((_, i) => {
+          const p = r?.dict?.[i] || {};
+          return <button key={i} className={i === idx ? 'cur' : p.solved ? 'done' : p.revealed ? 'shown' : ''} onClick={() => setIdx(i)}>{i + 1}</button>;
+        })}
+      </div>
+
+      <div className="row">
+        <button className="btn" onClick={() => play()}><Icon name="play" />Слушать строку</button>
+        {RATES.map((x) => (
+          <button key={x} className={'btn sec' + (rate === x ? ' on' : '')} onClick={() => { setRate(x); play(x); }}>
+            {x === 0.95 ? '1x' : x === 0.75 ? <><Icon name="turtle" />0.75x</> : <><Icon name="snail" />0.5x</>}
+          </button>
+        ))}
+        <span className="muted">Esc — повторить</span>
+      </div>
+
+      <div className="card" style={{ marginTop: 16 }}>
+        {line.who && <div className="muted" style={{ marginBottom: 6 }}>Говорит: <b className="ko-word">{line.who}</b></div>}
+        {byWords && !finished ? (
+          <>
+            <WordSteps line={line.ko} onDone={wordsDone} playLine={() => play()} />
+            <div className="row" style={{ marginTop: 8 }}><button className="btn sec sm" onClick={() => setByWords(false)}>← Писать строку целиком</button></div>
+          </>
+        ) : (
+          <>
+            <input
+              ref={inputRef}
+              className="big-input"
+              lang="ko"
+              value={input}
+              disabled={finished}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); check(); } }}
+              placeholder="переключите раскладку (Win + Пробел) и печатайте…"
+            />
+            <div className="row" style={{ marginTop: 10 }}>
+              {!finished ? (
+                <>
+                  <button className="btn" onClick={check}>Проверить (Enter)</button>
+                  <button className="btn sec" onClick={reveal}><Icon name="eye" />Показать ответ</button>
+                  <button className="btn sec" onClick={() => setByWords(true)} title="Записать строку по одному слову"><Icon name="lyrics" />По словам</button>
+                </>
+              ) : (
+                <>
+                  <span className={prog.solved ? 'ok-msg' : 'muted'}><Icon name={prog.solved ? 'ok' : 'eye'} />{prog.solved ? (prog.words ? 'Записано по словам' : 'Записано верно') : 'Ответ показан'}</span>
+                  {idx < text.lines.length - 1 && <button className="btn" onClick={next}>Следующая строка →</button>}
+                </>
+              )}
+            </div>
+          </>
+        )}
+        {result && !finished && !byWords && (
+          <>
+            <div className="acc">Точность: <b>{Math.round(result.accuracy * 100)}%</b></div>
+            {phonetic && <div className="note info" style={{ margin: '8px 0' }}><Icon name="reading" />Вы записали так, как строка <b>звучит</b>, а пишется она иначе. <a href="#/reading">Правила чтения</a></div>}
+            <DiffView result={result} />
+          </>
+        )}
+        {caught.length > 0 && (
+          <div className="note info mistakes-note">
+            <Icon name="target" />
+            <span>{caught.map((c, i) => <span key={c.word}>{i > 0 && ', '}<b className="ko-word">{c.ko}</b></span>)} — ошибка уже {MISTAKE_LIMIT}-й раз, слово в колоде <a href="#/cards/mistakes">«Мои ошибки»</a>.</span>
+          </div>
+        )}
+        {finished && (
+          <div style={{ marginTop: 10 }}>
+            <div className="muted">{line.ru}</div>
+            <ReadingLine text={line.ko} />
+          </div>
+        )}
+      </div>
     </>
   );
 }

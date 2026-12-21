@@ -46,7 +46,7 @@ const PIN_KEY = 'hangul-ear-menu-pinned';
 const THEME_KEY = 'hangul-ear-theme';
 
 export default function App() {
-  const { page, param } = useRoute();
+  const { page, param, sub } = useRoute();
   const s = useStore();
   const dueCards = queueCounts(s.cards || [], newLeftToday(s)).due;
   const [pinned, setPinned] = useState(() => localStorage.getItem(PIN_KEY) === '1');
@@ -141,8 +141,8 @@ export default function App() {
         <TodayBar page={page} />
         <PageBoundary key={page}>
           <Suspense fallback={<div className="page-loading"><span className="spinner" />Загрузка…</div>}>
-            <div className="page-anim" key={page + '/' + (param || '')}>
-              <PageView page={page} param={param} />
+            <div className="page-anim" key={page + '/' + (param || '') + '/' + (sub || '')}>
+              <PageView page={page} param={param} sub={sub} />
             </div>
           </Suspense>
         </PageBoundary>
@@ -155,11 +155,11 @@ export default function App() {
   );
 }
 
-function PageView({ page, param }) {
+function PageView({ page, param, sub }) {
   const View = PAGE_VIEWS[page] || PAGE_VIEWS.home;
   const props = {
     dictation: { songId: param }, karaoke: { songId: param }, reading: { rule: param }, grammar: { lesson: param },
-    level: { param }, texts: { text: param }, cards: { param }, drills: { param },
+    level: { param }, texts: { text: param, mode: sub }, cards: { param }, drills: { param },
   }[page] || {};
   return <View {...props} />;
 }

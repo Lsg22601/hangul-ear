@@ -16,6 +16,7 @@ import { songKnowledge } from '../lib/songWords';
 import SongWords from '../components/SongWords';
 import { go } from '../router';
 import { wrongWords, handleMistakes, MISTAKE_LIMIT } from '../lib/mistakes';
+import WordSteps from '../components/WordSteps';
 
 const RATES = [1, 0.75, 0.5];
 const LYRICS_KEY = 'hangul-ear-lyrics-open';
@@ -51,6 +52,7 @@ function DictationInner({ song }) {
   const [ru, setRu] = useState('');
   const [en, setEn] = useState('');
   const [phonetic, setPhonetic] = useState(false);
+  const [byWords, setByWords] = useState(false); // диктант строки по одному слову
   const [caught, setCaught] = useState([]); // слова, которые только что ушли в «Мои ошибки»
   const counted = useRef(new Set()); // ошибка в слове считается один раз на строку
   const playerRef = useRef(null);
@@ -93,6 +95,7 @@ function DictationInner({ song }) {
     setResult(p.solved || p.revealed ? compareLine(line.ko, line.ko) : null);
     setPhonetic(false);
     setCaught([]);
+    setByWords(false);
     counted.current = new Set();
     setHints(0);
     setShowRef(false);
@@ -104,7 +107,7 @@ function DictationInner({ song }) {
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape') { e.preventDefault(); play(); }
+      if (e.key === 'Escape' && !byWords) { e.preventDefault(); play(); }
       // строка пройдена, поле заблокировано: Enter вне полей перевода — следующая строка
       if (e.key === 'Enter' && finished && !e.target.closest?.('textarea, input, button')) { e.preventDefault(); next(); }
     };
@@ -126,9 +129,22 @@ function DictationInner({ song }) {
       ...(r.perfect ? { solved: true, hints } : {}),
     });
     if (r.perfect) confetti({ el: inputRef.current });
-    const fresh = wrongWords(r).filter((w) => !counted.current.has(w));
+    noteMistakes(wrongWords(r));
+  };
+
+  const noteMistakes = (words) => {
+    const fresh = words.filter((w) => !counted.current.has(w));
     fresh.forEach((w) => counted.current.add(w));
     handleMistakes(fresh, song, idx).then((got) => got.length && setCaught((c) => [...c, ...got]));
+  };
+
+  // все слова записаны по одному: строка засчитана (с пометкой words)
+  const wordsDone = (wrong) => {
+    setInput(line.ko);
+    setResult(compareLine(line.ko, line.ko));
+    saveLineProgress(song.id, idx, { solved: true, words: true, hints, best: Math.max(prog.best ?? 0, wrong.length ? 0.8 : 1), attempts: (prog.attempts || 0) + 1 });
+    confetti({ el: inputRef.current });
+    noteMistakes(wrong);
   };
 
   const hint = () => {
@@ -210,6 +226,15 @@ function DictationInner({ song }) {
 
           <div className="card" style={{ marginTop: 16 }}>
             <h3>Шаг 1. Напишите хангылем, что слышите</h3>
+            {byWords && !finished ? (
+              <>
+                <WordSteps line={line.ko} onDone={wordsDone} playLine={() => play()} />
+                <div className="row" style={{ marginTop: 8 }}>
+                  <button className="btn sec sm" onClick={() => setByWords(false)}>← Писать строку целиком</button>
+                  <span className="muted">Слова озвучивает синтез речи: в клипе они могут звучать иначе.</span>
+                </div>
+              </>
+            ) : (<>
             <input
               ref={inputRef}
               className="big-input"
@@ -228,13 +253,14 @@ function DictationInner({ song }) {
                   <button className="btn" onClick={check}>Проверить (Enter)</button>
                   <button className="btn sec" onClick={hint}><Icon name="bulb" />Подсказать слог</button>
                   <button className="btn sec" onClick={reveal}><Icon name="eye" />Показать ответ</button>
+                  <button className="btn sec" onClick={() => setByWords(true)} title="Трудная строка? Запишите её по одному слову"><Icon name="lyrics" />По словам</button>
                   {hints > 0 && <span className="muted">подсказок: {hints}</span>}
                   <button className="btn sec sm kb-toggle" onClick={toggleKb} title="Клавиатура под полем ввода"><Icon name="keyboard" />{showKb ? 'Скрыть клавиатуру' : 'Клавиатура'}</button>
                 </>
               ) : (
                 <>
                   <span className={prog.solved ? 'ok-msg' : 'muted'}>
-                    <Icon name={prog.solved ? 'ok' : 'eye'} />{prog.solved ? 'Строка записана верно' : 'Ответ показан'}
+                    <Icon name={prog.solved ? 'ok' : 'eye'} />{prog.solved ? (prog.words ? 'Строка записана по словам' : 'Строка записана верно') : 'Ответ показан'}
                     {prog.best != null && ` · лучшая точность ${Math.round(prog.best * 100)}%`}
                   </span>
                   {idx < song.lines.length - 1 && <button className="btn" onClick={next}>Следующая строка →</button>}
@@ -242,7 +268,8 @@ function DictationInner({ song }) {
               )}
             </div>
             {showKb && !finished && <LiveKeyboard target={line.ko} input={input} inputRef={inputRef} judge={false} />}
-            {result && !finished && (
+            </>)}
+            {result && !finished && !byWords && (
               <>
                 <div className="acc">Точность: <b>{Math.round(result.accuracy * 100)}%</b></div>
                 {phonetic && (

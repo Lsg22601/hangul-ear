@@ -10,15 +10,16 @@ import DiffView from '../components/DiffView';
 import Icon from '../components/Icon';
 import { confetti } from '../lib/confetti';
 import { go } from '../router';
+import { TEXTS, textsOfLevel } from '../data/texts';
 
-const TABS = [['sounds', 'headphones', 'Похожие звуки'], ['numbers', 'hash', 'Числа на слух'], ['conj', 'pen', 'Спряжение']];
+const TABS = [['sounds', 'headphones', 'Похожие звуки'], ['numbers', 'hash', 'Числа на слух'], ['conj', 'pen', 'Спряжение'], ['order', 'lyrics', 'Собери строку']];
 
 export default function Drills({ param }) {
   const tab = TABS.some((t) => t[0] === param) ? param : 'sounds';
   return (
     <>
       <h1>Тренажёры</h1>
-      <p className="sub">Короткие упражнения на то, что труднее всего в диктантах: различать звуки и числа на слух и ставить глагол в нужную форму.</p>
+      <p className="sub">Короткие упражнения на то, что труднее всего в диктантах: различать звуки и числа на слух, ставить глагол в нужную форму и собирать строку из слов.</p>
       <div className="lvl-tabs" role="tablist">
         {TABS.map(([id, icon, name]) => (
           <button key={id} role="tab" className={'lvl-tab' + (tab === id ? ' on' : '')} onClick={() => go('/drills/' + id)}>
@@ -26,7 +27,7 @@ export default function Drills({ param }) {
           </button>
         ))}
       </div>
-      {tab === 'sounds' ? <SoundDrill key="s" /> : tab === 'numbers' ? <NumberDrill key="n" /> : <ConjDrill key="c" />}
+      {tab === 'sounds' ? <SoundDrill key="s" /> : tab === 'numbers' ? <NumberDrill key="n" /> : tab === 'order' ? <OrderDrill key="o" /> : <ConjDrill key="c" />}
     </>
   );
 }
@@ -424,6 +425,165 @@ export function ConjDrill({ count = 8, onDone, embedded, forms: onlyForms }) {
         </div>
       ) : (
         <div className="muted">Для выбранных форм и глаголов нет заданий — выберите другие.</div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Собери строку: строки с ошибками из диктантов, слова перемешаны ---------- */
+
+const MAX_WORDS = 12;
+const splitWords = (ko) => ko.split(/\s+/).filter(Boolean);
+// Группы слов, которые можно переставлять: группа кончается словом с частицей (저는 | 우리 가족을 | 정말 사랑해요)
+const PARTICLE = /(은|는|이|가|을|를|에|에서|에게|한테|께|께서|도|만|와|과|하고|랑|이랑|으로|로|부터|까지|보다|처럼|의)$/;
+export function phrases(words) {
+  const out = [];
+  let cur = [];
+  words.forEach((w, i) => {
+    cur.push(w);
+    if (i < words.length - 1 && PARTICLE.test(w.replace(/[^가-힣]/g, ''))) { out.push(cur.join(' ')); cur = []; }
+  });
+  if (cur.length) out.push(cur.join(' '));
+  return out;
+}
+/** Другой порядок засчитывается, только если переставлены целые группы и сказуемое (последняя группа) осталось в конце */
+export function sameByPhrases(got, words) {
+  const a = phrases(got), b = phrases(words);
+  return a.length === b.length && a.at(-1) === b.at(-1) && [...a].sort().join('|') === [...b].sort().join('|');
+}
+const LEARNED = (st) => st && st.ok >= 2 && st.bad === 0; // собрана дважды без ошибок — больше не попадается
+
+/** Строки, где в диктанте были ошибки: несколько попыток, подсказка «по словам», показанный ответ */
+export function orderPool(s) {
+  const out = [];
+  const add = (key, l, from, p) => {
+    const hard = p.revealed || p.words || (p.attempts || 0) > 1 || (p.best ?? 1) < 1;
+    const n = splitWords(l.ko).length;
+    if (hard && n >= 2 && n <= MAX_WORDS) out.push({ key, ko: l.ko, ru: l.ru || '', from });
+  };
+  for (const song of s.songs || []) for (const [i, p] of Object.entries(song.progress || {})) if (song.lines[i]) add('s:' + song.id + ':' + i, song.lines[i], song.title, p);
+  for (const t of TEXTS) for (const [i, p] of Object.entries(s.texts?.[t.id]?.dict || {})) if (t.lines[i]) add('t:' + t.id + ':' + i, t.lines[i], t.title, p);
+  return out;
+}
+
+export function OrderDrill({ count = 8, onDone, embedded }) {
+  const s = useStore();
+  const stats = s.drills?.order || {};
+  const mine = useMemo(() => orderPool(s).filter((x) => !LEARNED(stats[x.key])), [s.songs, s.texts]);
+  // своих строк мало — добавляем строки из текстов вашего уровня
+  const extra = useMemo(() => textsOfLevel(s.level || 1).flatMap((t) => t.lines.map((l, i) => ({ key: 't:' + t.id + ':' + i, ko: l.ko, ru: l.ru, from: t.title, extra: true })))
+    .filter((x) => { const n = splitWords(x.ko).length; return n >= 3 && n <= 9; }), [s.level]);
+  const pool = mine.length >= 3 ? mine : [...mine, ...extra];
+  const [q, setQ] = useState(null);
+  const [picked, setPicked] = useState([]); // индексы из q.shuffled
+  const [res, setRes] = useState(null);
+  const [n, setN] = useState(0);
+  const [score, setScore] = useState(0);
+  const finished = n >= count && res == null;
+
+  const ask = () => {
+    let x = null;
+    for (let t = 0; t < 10; t++) { x = weighted(pool, (y) => (mine.includes(y) ? 1 : 0.4) + (stats[y.key]?.bad || 0) * 0.5); if (!q || x.key !== q.key) break; }
+    if (!x) return setQ(null);
+    const words = splitWords(x.ko);
+    let sh = words;
+    for (let t = 0; t < 8 && sh.join(' ') === words.join(' '); t++) sh = shuffle(words);
+    setQ({ ...x, words, shuffled: sh });
+    setPicked([]);
+    setRes(null);
+    setTimeout(() => speak(x.ko, { rate: 0.9 }), 120);
+  };
+  useEffect(() => { if (pool.length) ask(); }, []);
+
+  const tap = (k) => { if (res == null && !picked.includes(k)) setPicked([...picked, k]); };
+  const untap = (j) => { if (res == null) setPicked(picked.filter((_, i) => i !== j)); };
+  const check = () => {
+    if (res != null) return next();
+    if (!q || picked.length < q.words.length) return;
+    const got = picked.map((k) => q.shuffled[k]);
+    const exact = got.join(' ') === q.words.join(' ');
+    // в корейском роль слова задаёт частица, и порядок до сказуемого довольно свободный:
+    // другой порядок при том же последнем слове тоже засчитываем, но с пометкой
+    const alt = !exact && sameByPhrases(got, q.words);
+    const ok = exact || alt;
+    setRes(exact ? 'ok' : alt ? 'alt' : 'bad');
+    if (ok) setScore((x) => x + 1);
+    recordDrill('order', q.key, exact);
+    setN((x) => x + 1);
+    speak(q.ko, { rate: 0.9 });
+  };
+  const next = () => {
+    if (n >= count) { setRes(null); if (score / count >= 0.8) confetti({ count: 50 }); onDone?.(score, count); return; }
+    ask();
+  };
+  const restart = () => { setN(0); setScore(0); ask(); };
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.target.closest?.('input, textarea') || !q) return;
+      if (e.key === 'Enter') { e.preventDefault(); check(); }
+      else if (e.key === 'Backspace' && res == null && picked.length) { e.preventDefault(); setPicked(picked.slice(0, -1)); }
+      else if (e.key === 'Escape') { e.preventDefault(); speak(q.ko, { rate: 0.9 }); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  if (!pool.length) return <div className="card" style={{ marginTop: 16 }}><div className="muted">Пока нет строк для сборки: пройдите диктант по песне или по тексту.</div></div>;
+
+  return (
+    <div className={embedded ? '' : 'card'} style={embedded ? null : { marginTop: 16 }}>
+      {!embedded && (
+        <div className="muted">
+          Строка звучит, а её слова перемешаны — расставьте их по порядку. Сюда попадают строки, где в диктанте были ошибки
+          ({mine.length ? <b>{mine.length}</b> : 'пока ни одной'}); строка, собранная дважды без ошибок, уходит из списка.
+          {mine.length < 3 && ' Пока своих строк мало, добавлены строки из текстов вашего уровня.'}
+        </div>
+      )}
+      {finished ? (
+        <div className="drill-done">
+          <Icon name={score / count >= 0.8 ? 'party' : 'target'} size={48} solo />
+          <h3>Верно {score} из {count}</h3>
+          {!embedded && <button className="btn" onClick={restart}><Icon name="refresh" />Ещё раунд</button>}
+        </div>
+      ) : q && (
+        <div className="drill">
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <span className="muted">Строка {Math.min(n + (res == null ? 1 : 0), count)} из {count} · верно {score}</span>
+            <span className="tag" title="Откуда строка">{q.extra ? 'текст' : 'ваша ошибка'} · {q.from}</span>
+          </div>
+          <div className="row" style={{ justifyContent: 'center' }}>
+            <button className="speak-btn" onClick={() => speak(q.ko, { rate: 0.9 })} title="Послушать ещё раз (Esc)"><Icon name="speaker" plain solo /></button>
+            <button className="btn sec sm" onClick={() => speak(q.ko, { rate: 0.55 })}><Icon name="snail" />медленно</button>
+          </div>
+          {q.ru && <div className="muted" style={{ textAlign: 'center' }}>{q.ru}</div>}
+          <div className={'order-answer' + (res == null ? '' : res === 'bad' ? ' bad' : ' ok')}>
+            {picked.length === 0 && <span className="muted">нажимайте на слова по порядку…</span>}
+            {picked.map((k, j) => <button key={j} className="chip ko-word" onClick={() => untap(j)}>{q.shuffled[k]}</button>)}
+          </div>
+          <div className="order-bank">
+            {q.shuffled.map((w, k) => <button key={k} className={'chip ko-word' + (picked.includes(k) ? ' used' : '')} disabled={picked.includes(k) || res != null} onClick={() => tap(k)}>{w}</button>)}
+          </div>
+          {res != null ? (
+            <>
+              {res === 'ok' && <div className="ok-msg"><Icon name="ok" />Верно!</div>}
+              {res === 'alt' && (
+                <div className="ok-msg">
+                  <Icon name="ok" />Засчитано: части предложения можно переставлять — роли слов задают частицы, а сказуемое остаётся в конце.
+                  <div className="muted">В строке было так: <b className="ko-word">{q.ko}</b></div>
+                </div>
+              )}
+              {res === 'bad' && <div className="bad"><Icon name="error" />Правильно: <b className="ko-word">{q.ko}</b></div>}
+              <div className="row" style={{ marginTop: 8 }}><button className="btn" onClick={next}>{n >= count ? 'Итог' : 'Дальше'} (Enter)</button></div>
+            </>
+          ) : (
+            <div className="row" style={{ marginTop: 8 }}>
+              <button className="btn" onClick={check} disabled={picked.length < q.words.length}>Проверить (Enter)</button>
+              <button className="btn sec sm" onClick={() => setPicked([])} disabled={!picked.length}><Icon name="undo" />Сначала</button>
+              <span className="muted">Backspace — убрать последнее слово</span>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
