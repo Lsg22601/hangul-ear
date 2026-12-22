@@ -124,3 +124,16 @@ export const GROUPS = [
 ];
 
 export const isVowel = (ch) => VOWELS.has(ch);
+
+/** Вставить вариант в пропуск «___»: буква в начале варианта садится патчимом на слог перед пропуском (바쁘 + ㄹ 텐데 → 바쁠 텐데) */
+export function fillBlank(q, opt) {
+  const [before, after = ''] = q.split('___');
+  const last = before.slice(-1);
+  const first = opt[0];
+  if (isSyllable(last) && JONG.includes(first) && first) {
+    const [c, v, j] = decompose(last);
+    const merged = !j && compose(c, v, first);
+    if (merged) return before.slice(0, -1) + merged + opt.slice(1) + after;
+  }
+  return before + opt + after;
+}

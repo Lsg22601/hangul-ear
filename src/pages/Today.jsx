@@ -1,5 +1,6 @@
 // «Тренировка дня»: готовый маршрут на 10–15 минут из того, что пора сделать именно сегодня.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { fillBlank } from '../lib/hangul';
 import { useStore, ensureToday, markTodayStep, todayLog, newLeftToday, isLessonDone, logActivity, songStats, fmtDay, textDictDone } from '../lib/storage';
 import { TEXTS, textsOfLevel } from '../data/texts';
 import { queueCounts } from '../lib/srs';
@@ -171,7 +172,7 @@ function MiniQuiz({ lesson, review, onDone }) {
     setAns((p) => ({ ...p, [i]: k }));
     logActivity('grammar');
     const q = qs[i];
-    speak((q.q.includes('→') ? q.q.split('→')[1] : q.q).replace('___', q.options[q.a]).replace(/\(.*?\)/g, '').trim());
+    speak(fillBlank(q.q.includes('→') ? q.q.split('→')[1] : q.q, q.options[q.a]).replace(/\(.*?\)/g, '').trim());
   };
   return (
     <>

@@ -10,6 +10,7 @@ import { confetti } from '../lib/confetti';
 import SpeakCheck from '../components/SpeakCheck';
 import { SaidText } from '../components/Pronunciation';
 import { pronounce } from '../lib/pronounce';
+import { fillBlank } from '../lib/hangul';
 
 export default function Grammar({ lesson }) {
   const s = useStore();
@@ -195,7 +196,7 @@ function Quiz({ lesson }) {
     logActivity('grammar');
     // озвучиваем правильный вариант: для «먹다 → ___» — только то, что после стрелки
     const q = lesson.quiz[i];
-    const filled = (q.q.includes('→') ? q.q.split('→')[1] : q.q).replace('___', q.options[q.a]).replace(/\(.*?\)/g, '');
+    const filled = fillBlank(q.q.includes('→') ? q.q.split('→')[1] : q.q, q.options[q.a]).replace(/\(.*?\)/g, '');
     speak(filled.trim());
   };
 
