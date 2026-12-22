@@ -5,7 +5,7 @@ import { useStore, setTipsOff, lettersLearned } from '../lib/storage';
 import { useKoSetup, layoutReady, openSetup } from '../lib/koSetup';
 import { go } from '../router';
 import { KoSetup } from './KoSetup';
-import WhatsNew, { hasUnseenNews } from './WhatsNew';
+import WhatsNew, { hasUnseenNews, newsSeenBefore } from './WhatsNew';
 import Icon from './Icon';
 
 const HIDDEN = 'hangul-ear-tip-hidden'; // подсказка, закрытая крестиком: молчит до следующего входа
@@ -44,7 +44,9 @@ export default function Popups({ page }) {
   const [, redraw] = useState(0);
   if (ko.open) return <KoSetup />;
   const tip = currentTip(s, ko, page);
-  if (hasUnseenNews() && (s.level || !tip)) return <WhatsNew onClose={() => redraw((n) => n + 1)} />;
+  // приветствие важнее новостей только для совсем нового человека; остальные всегда видят «Что нового» первым
+  const newcomer = !s.level && !s.days.length && !newsSeenBefore();
+  if (hasUnseenNews() && !(newcomer && tip)) return <WhatsNew onClose={() => redraw((n) => n + 1)} />;
   if (!tip) return null;
   const hide = () => { sessionStorage.setItem(HIDDEN, tip.id); redraw((n) => n + 1); };
   return (

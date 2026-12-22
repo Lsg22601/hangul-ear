@@ -20,6 +20,9 @@ function unseenUpdates() {
 
 export const hasUnseenNews = () => unseenUpdates().length > 0;
 
+/** Человек уже бывал здесь: закрывал «Что нового» в этом браузере */
+export const newsSeenBefore = () => !!localStorage.getItem(SEEN_KEY);
+
 export const markNewsSeen = () => UPDATES[0] && localStorage.setItem(SEEN_KEY, UPDATES[0].id);
 
 /** Пункты одного обновления; onGo — что сделать перед переходом по ссылке */
