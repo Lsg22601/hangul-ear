@@ -7,6 +7,7 @@ import { compareLine } from '../lib/compare';
 import { NUMBER_KINDS, checkNumber } from '../lib/numbers';
 import { speak, hasKoreanVoice } from '../lib/tts';
 import DiffView from '../components/DiffView';
+import { LayoutHint } from '../components/KoSetup';
 import Icon from '../components/Icon';
 import { confetti } from '../lib/confetti';
 import { go } from '../router';
@@ -403,6 +404,7 @@ export function ConjDrill({ count = 8, onDone, embedded, forms: onlyForms }) {
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); check(); } }}
             placeholder="напишите форму…"
           />
+          <LayoutHint value={input} />
           {res ? (
             <>
               {res.ok

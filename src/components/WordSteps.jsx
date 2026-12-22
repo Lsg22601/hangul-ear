@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { compareLine } from '../lib/compare';
 import { speak } from '../lib/tts';
 import DiffView from './DiffView';
+import { LayoutHint } from './KoSetup';
 import Icon from './Icon';
 
 const clean = (w) => w.replace(/[^가-힣0-9]/g, '');
@@ -67,6 +68,7 @@ export default function WordSteps({ line, onDone, playLine }) {
         }}
         placeholder="напишите одно слово…"
       />
+      <LayoutHint value={input} />
       <div className="row" style={{ marginTop: 8 }}>
         <button className="btn" onClick={check}>Проверить (Enter)</button>
         <button className="btn sec" onClick={show}><Icon name="eye" />Показать слово</button>

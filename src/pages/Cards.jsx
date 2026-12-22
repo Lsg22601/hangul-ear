@@ -9,6 +9,7 @@ import { keysFor } from '../lib/hangul';
 import { speak } from '../lib/tts';
 import DiffView from '../components/DiffView';
 import TopicDecks from '../components/TopicDecks';
+import { LayoutHint } from '../components/KoSetup';
 import Icon from '../components/Icon';
 import { ask } from '../components/Dialog';
 import SpeakCheck from '../components/SpeakCheck';
@@ -267,6 +268,7 @@ function Review({ onExit }) {
               }}
               placeholder={mode === 'listen' ? 'что вы слышите…' : 'печатайте на корейской раскладке…'}
             />
+            <LayoutHint value={input} />
           </div>
         )}
 

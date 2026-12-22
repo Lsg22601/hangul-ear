@@ -6,6 +6,7 @@ import { fmtTime } from '../lib/lyrics';
 import SegmentPlayer from '../components/SegmentPlayer';
 import DiffView from '../components/DiffView';
 import AiPanel from '../components/AiPanel';
+import { LayoutHint } from '../components/KoSetup';
 import Icon from '../components/Icon';
 import SpeakCheck from '../components/SpeakCheck';
 import { confetti } from '../lib/confetti';
@@ -247,6 +248,7 @@ function DictationInner({ song }) {
               }}
               placeholder="переключите раскладку (Win + Пробел) и печатайте…"
             />
+            <LayoutHint value={input} />
             <div className="row" style={{ marginTop: 10 }}>
               {!finished ? (
                 <>

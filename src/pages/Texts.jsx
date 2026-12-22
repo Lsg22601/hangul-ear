@@ -11,6 +11,7 @@ import WordSteps from '../components/WordSteps';
 import { ReadingLine } from '../components/Pronunciation';
 import { speak, stopSpeak, hasKoreanVoice } from '../lib/tts';
 import { go } from '../router';
+import { LayoutHint } from '../components/KoSetup';
 import Icon from '../components/Icon';
 import { confetti } from '../lib/confetti';
 
@@ -309,6 +310,7 @@ function TextDictation({ text }) {
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); check(); } }}
               placeholder="переключите раскладку (Win + Пробел) и печатайте…"
             />
+            <LayoutHint value={input} />
             <div className="row" style={{ marginTop: 10 }}>
               {!finished ? (
                 <>

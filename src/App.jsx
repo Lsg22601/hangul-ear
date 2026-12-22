@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useRoute, go } from './router';
-import WhatsNew from './components/WhatsNew';
+import Popups from './components/Popups';
 import TodayBar from './components/TodayBar';
 import { OfflineBadge, PageBoundary } from './components/Offline';
 import NewVersion from './components/NewVersion';
@@ -104,6 +104,10 @@ export default function App() {
           <div className="logo" onClick={() => go('/')} title="На главную">
             <span className="logo-ko">한</span><span className="label">글 <span className="logo-ear">Ear</span></span>
           </div>
+          <button className={'pin-top' + (pinned ? ' on' : '')} onClick={togglePin} aria-pressed={pinned}
+            title={pinned ? 'Открепить меню' : 'Закрепить меню'} aria-label={pinned ? 'Открепить меню' : 'Закрепить меню'}>
+            <Icon name={pinned ? 'pin' : 'pinOff'} plain solo />
+          </button>
           <nav>
             {NAV.map((n, i) =>
               n[0] === 'sep' ? (
@@ -125,10 +129,6 @@ export default function App() {
             <span className="ico"><Icon name="help" /></span>
             <span className="label">Горячие клавиши <kbd>?</kbd></span>
           </button>
-          <button className="pin" onClick={togglePin} title={pinned ? 'Меню будет сворачиваться' : 'Меню будет всегда открыто'}>
-            <span className="ico"><Icon name={pinned ? 'pin' : 'pinOff'} /></span>
-            <span className="label">{pinned ? 'Открепить меню' : 'Закрепить меню'}</span>
-          </button>
           <button className="pin" onClick={signOut} title={`Выйти из аккаунта ${currentUser()?.email || ''}`}>
             <span className="ico"><Icon name="logout" /></span>
             <span className="label">Выйти</span>
@@ -147,7 +147,7 @@ export default function App() {
           </Suspense>
         </PageBoundary>
       </main>
-      <WhatsNew />
+      <Popups page={page} />
       <NewVersion />
       {help && <HotkeyHelp page={page} onClose={() => setHelp(false)} />}
       {toast && <div className="toast" role="status"><Icon name="party" />{toast}</div>}

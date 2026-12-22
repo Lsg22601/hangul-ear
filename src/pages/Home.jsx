@@ -2,6 +2,7 @@ import { useStore, streak, lettersLearned, songStats, newLeftToday, fmtDay, card
 import { LESSONS, lessonById, lessonsOfLevel } from '../data/grammar';
 import { levelInfo } from '../data/levels';
 import { StartChoice } from './Level';
+import { DEMO_SONG } from '../data/demoSong';
 import { TOPICS } from '../data/topicDecks';
 import { speak } from '../lib/tts';
 import { queueCounts } from '../lib/srs';
@@ -39,34 +40,7 @@ export default function Home() {
       <div className="grid g2" style={{ marginTop: 16 }}>
         <WordOfDay cards={s.cards || []} />
 
-        <div className="card">
-          <h3>Путь обучения</h3>
-          <div className="lyric">
-            <span><Icon name={alphabetDone ? 'ok' : 'play'} />1. Хангыль и раскладка</span>
-            <span className="muted">{learned}/24</span>
-          </div>
-          <div className="lyric">
-            <span><Icon name={linesDone > 0 ? 'play' : 'hourglass'} />2. Диктант слогов и демо-песня</span>
-            <span className="muted">{linesDone > 0 ? 'в процессе' : ''}</span>
-          </div>
-          <div className="lyric"><span><Icon name="hourglass" />3. Свои песни с YouTube</span><span className="muted"></span></div>
-          <div className="lyric" style={{ cursor: 'pointer' }} onClick={() => go(hasKey(ai) ? '/dictation' : '/settings')}>
-            <span><Icon name={hasKey(ai) ? 'ok' : 'key'} />4. Переводы и разбор от ИИ</span>
-            <span className="muted">{hasKey(ai) ? PROVIDERS[ai.provider].name : 'добавить ключ →'}</span>
-          </div>
-          <div className="lyric" style={{ cursor: 'pointer' }} onClick={() => go('/cards')}>
-            <span><Icon name={cardQ.mature > 0 ? 'play' : 'hourglass'} />5. Карточки слов</span>
-            <span className="muted">{(s.cards || []).length ? `слов ${(s.cards || []).length}, выучено ${cardQ.mature}` : 'начать →'}</span>
-          </div>
-          <div className="lyric" style={{ cursor: 'pointer' }} onClick={() => go('/reading')}>
-            <span><Icon name="reading" />6. Правила чтения</span>
-            <span className="muted">как слова звучат →</span>
-          </div>
-          <div className="lyric" style={{ cursor: 'pointer' }} onClick={() => go(nextLesson ? '/grammar/' + nextLesson.id : '/grammar')}>
-            <span><Icon name={lessonsDone === LESSONS.length ? 'ok' : lessonsDone ? 'play' : 'hourglass'} />7. Уроки грамматики</span>
-            <span className="muted">{lessonsDone}/{LESSONS.length}</span>
-          </div>
-        </div>
+        <LearningPath s={s} ai={ai} cardQ={cardQ} learned={learned} nextLesson={nextLesson} lessonsDone={lessonsDone} />
       </div>
 
       <div className="grid g2" style={{ marginTop: 16 }}>
@@ -74,6 +48,50 @@ export default function Home() {
         <MySongs all={all} />
       </div>
     </>
+  );
+}
+
+/* ---------- Путь обучения ---------- */
+
+/** Семь шагов: нажимается вся строка, справа — что откроется; первый незаконченный шаг выделен */
+function LearningPath({ s, ai, cardQ, learned, nextLesson, lessonsDone }) {
+  const demo = s.songs.find((x) => x.id === DEMO_SONG.id);
+  const demoSt = demo ? songStats(demo) : null;
+  const own = s.songs.filter((x) => x.id !== DEMO_SONG.id).length;
+  const nCards = (s.cards || []).length;
+  const key = hasKey(ai);
+  const readDone = Object.values(s.log || {}).some((d) => d.reading);
+  const steps = [
+    { icon: 'alphabet', title: 'Хангыль и раскладка', sub: `${learned} из 24 букв`, pct: (learned / 24) * 100, done: learned >= 24,
+      act: learned >= 24 ? 'Повторить' : learned ? 'Продолжить' : 'Начать', to: '/alphabet' },
+    { icon: 'headphones', title: 'Диктант слогов и демо-песня', sub: demoSt ? `записано строк: ${demoSt.done} из ${demoSt.total}` : 'слоги на слух', pct: demoSt ? (demoSt.done / demoSt.total) * 100 : null,
+      done: !demoSt || demoSt.done >= demoSt.total, act: !demoSt || demoSt.done >= demoSt.total ? 'Повторить' : demoSt.done ? 'Продолжить' : 'Начать',
+      to: demo ? '/dictation/' + encodeURIComponent(demo.id) : '/alphabet' },
+    { icon: 'music', title: 'Свои песни с YouTube', sub: own ? `песен: ${own}` : 'ссылка → текст → диктант', done: own > 0, act: own ? 'К песням' : 'Добавить песню', to: '/songs' },
+    // ключ ИИ необязателен, поэтому «Вы здесь» на нём не останавливается
+    { icon: 'key', title: 'Переводы и разбор от ИИ', sub: key ? PROVIDERS[ai.provider].name : 'по желанию, нужен ключ', done: key, optional: true, act: key ? 'К диктанту' : 'Добавить ключ', to: key ? '/dictation' : '/settings' },
+    { icon: 'cards', title: 'Карточки слов', sub: nCards ? `слов ${nCards}, выучено ${cardQ.mature}${cardQ.due ? `, к повторению ${cardQ.due}` : ''}` : 'слова по темам', done: nCards > 0,
+      act: cardQ.due ? 'Повторить' : nCards ? 'Открыть' : 'Начать', to: '/cards' },
+    { icon: 'reading', title: 'Правила чтения', sub: 'как слова звучат', done: readDone, act: 'Открыть', to: '/reading' },
+    { icon: 'grammar', title: 'Уроки грамматики', sub: `${lessonsDone} из ${LESSONS.length}`, pct: (lessonsDone / LESSONS.length) * 100, done: !nextLesson,
+      act: nextLesson ? 'Следующий урок' : 'Повторить', to: nextLesson ? '/grammar/' + nextLesson.id : '/grammar' },
+  ];
+  const now = steps.find((x) => !x.done && !x.optional);
+  return (
+    <div className="card">
+      <h3>Путь обучения</h3>
+      {steps.map((x, i) => (
+        <button key={x.title} className={'path-step' + (x === now ? ' now' : '')} onClick={() => go(x.to)}>
+          <Icon name={x.done ? 'ok' : x.icon} size={32} solo />
+          <span className="path-text">
+            <b>{i + 1}. {x.title}</b>
+            <small>{x === now ? 'Вы здесь · ' : ''}{x.sub}</small>
+            {x.pct != null && <span className="bar"><i style={{ width: `${x.pct}%` }} /></span>}
+          </span>
+          <span className="path-act">{x.act} →</span>
+        </button>
+      ))}
+    </div>
   );
 }
 

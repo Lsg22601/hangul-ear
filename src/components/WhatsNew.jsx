@@ -18,6 +18,8 @@ function unseenUpdates() {
   return i > 0 ? UPDATES.slice(0, i) : UPDATES.slice(0, 1);
 }
 
+export const hasUnseenNews = () => unseenUpdates().length > 0;
+
 export const markNewsSeen = () => UPDATES[0] && localStorage.setItem(SEEN_KEY, UPDATES[0].id);
 
 /** Пункты одного обновления; onGo — что сделать перед переходом по ссылке */
@@ -33,10 +35,10 @@ export function NewsItems({ items, onGo }) {
   );
 }
 
-export default function WhatsNew() {
+export default function WhatsNew({ onClose }) {
   const [list, setList] = useState(unseenUpdates);
   if (!list.length) return null;
-  const close = () => { markNewsSeen(); setList([]); };
+  const close = () => { markNewsSeen(); setList([]); onClose?.(); };
   const shown = list.slice(0, MAX_IN_POPUP);
   const more = list.length - shown.length;
   const many = list.length > 1;

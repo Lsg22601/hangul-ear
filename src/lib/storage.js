@@ -378,6 +378,11 @@ export const textDictDone = (t, text) => text.lines.filter((_, i) => t?.dict?.[i
 /** Текст пройден: на вопросы ответили хотя бы на 80% */
 export const textDone = (t) => !!t && t.best / t.total >= 0.8;
 
+/** Подсказки новичку: выключить или вернуть */
+export function setTipsOff(off) {
+  update((d) => { d.tipsOff = off; });
+}
+
 /* ---------- Уровень (급) ---------- */
 
 /** Выбрать уровень вручную (без теста) */

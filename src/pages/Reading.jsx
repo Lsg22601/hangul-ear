@@ -4,6 +4,7 @@ import { RULES, pronounce, cyrillic } from '../lib/pronounce';
 import { compareLine } from '../lib/compare';
 import { speak } from '../lib/tts';
 import { useStore, logActivity } from '../lib/storage';
+import { LayoutHint } from '../components/KoSetup';
 import Icon from '../components/Icon';
 import DiffView from '../components/DiffView';
 import SpeakCheck from '../components/SpeakCheck';
@@ -138,6 +139,7 @@ function ReadingQuiz({ songWords }) {
         <input ref={inputRef} className="big-input" lang="ko" value={input} disabled={!!result} placeholder="как звучит…"
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); check(); } }} />
+        <LayoutHint value={input} />
         <div className="row" style={{ justifyContent: 'center', marginTop: 10 }}>
           {!result ? (
             <>

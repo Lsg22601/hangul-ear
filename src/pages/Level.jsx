@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useStore, setLevel, savePlacement, isLessonDone } from '../lib/storage';
 import { LESSONS, lessonById, lessonsOfLevel } from '../data/grammar';
 import { LEVELS, levelInfo, levelQuestions, PASS, TEST_TOP } from '../data/levels';
+import { TOPICS } from '../data/topicDecks';
 import { go } from '../router';
 import Icon from '../components/Icon';
 import { confetti } from '../lib/confetti';
@@ -24,30 +25,69 @@ export default function Level({ param }) {
 
 /* ---------- С чего начать ---------- */
 
+const plural = (n, a, b, c) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c);
+
+/** Тест первым, под ним шкала 1–6급 и описание уровня, на который нажали */
 export function StartChoice({ s, onTest, compact }) {
+  const [n, setN] = useState(s.level || 1);
+  useEffect(() => { if (s.level) setN(s.level); }, [s.level]);
+  const l = levelInfo(n);
+  const mine = s.level === n;
+  const choose = () => {
+    const first = !s.level;
+    setLevel(n);
+    if (first) go(n === 1 ? '/alphabet' : '/');
+  };
   return (
     <div className={'card' + (compact ? ' start-card' : '')} style={compact ? undefined : { marginTop: 16 }}>
       <h3><Icon name="target2" />{s.level ? 'Сменить уровень' : 'С чего начнём?'}</h3>
-      <div className="start-grid">
-        <button className="start-opt" onClick={() => { setLevel(1); if (!compact) go('/'); }}>
-          <span className="start-big ko-word">가나다</span>
-          <b>Начинаю с нуля</b>
-          <span className="muted">Алфавит, чтение, первые слова. Уровень 1급</span>
-        </button>
-        <button className="start-opt main" onClick={onTest}>
-          <span className="start-big ko-word">급 ?</span>
-          <b>Уже знаю основы</b>
-          <span className="muted">Тест на 10–15 минут определит уровень и пробелы</span>
-          <span className="btn sm" style={{ marginTop: 6 }}>{s.placement ? 'Пройти тест заново' : 'Пройти тест'}</span>
-        </button>
-      </div>
-      <div className="row" style={{ marginTop: 12, gap: 6 }}>
-        <span className="muted">Или выбрать сразу:</span>
-        {LEVELS.map((l) => (
-          <button key={l.n} className={'chip lvl-chip' + (s.level === l.n ? ' on' : '')} title={`${l.name}: ${l.about}`} onClick={() => setLevel(l.n)}>{l.n}급</button>
+      <button className="start-opt main" onClick={onTest}>
+        <Icon name="target2" size={40} solo />
+        <span className="start-text">
+          <b>{s.placement ? 'Проверить уровень заново' : 'Не знаю свой уровень'}</b>
+          <span className="muted">Тест на 10–15 минут найдёт уровень и пробелы</span>
+        </span>
+        <span className="btn sm">{s.placement ? 'Пройти ещё раз' : 'Пройти тест'}</span>
+      </button>
+      <div className="start-or">Или выберите уровень сами</div>
+      <div className="muted">Нажмите на уровень, чтобы увидеть, что в нём. Проще слева, сложнее справа. Уровень ничего не закрывает, сменить его можно в любой момент.</div>
+      <div className="lvl-scale">
+        {LEVELS.map((x) => (
+          <button key={x.n} className={x.n === n ? 'on' : ''} aria-pressed={x.n === n} onClick={() => setN(x.n)}>
+            <b className="ko-word">{x.n}급</b><small>{x.name}</small>
+            {s.level === x.n && <i className="lvl-me" title="Ваш уровень" />}
+          </button>
         ))}
       </div>
+      <div className="lvl-about">
+        <div>
+          <small>Подойдёт, если вы</small>{l.fit}
+          <small>Чему научитесь</small>{l.learn}
+        </div>
+        <div><small>Что есть на сайте</small><LevelContent n={n} /></div>
+        <button className="btn" onClick={choose} disabled={mine}>{mine ? 'Ваш уровень' : n === 1 && !s.level ? 'Начать с нуля' : `Выбрать ${n}급`}</button>
+      </div>
     </div>
+  );
+}
+
+/** Сколько уроков, слов и текстов у уровня. Тексты догружаются отдельно, чтобы не утяжелять главную */
+function LevelContent({ n }) {
+  const [texts, setTexts] = useState(null);
+  useEffect(() => {
+    let on = true;
+    import('../data/texts').then((m) => on && setTexts(m.TEXTS)).catch(() => {});
+    return () => { on = false; };
+  }, []);
+  const lessons = lessonsOfLevel(n).length;
+  const words = TOPICS.filter((t) => t.level === n).reduce((a, t) => a + t.words.length, 0);
+  if (!lessons && !words) return <span><Icon name="hourglass" />Уроки готовятся</span>;
+  return (
+    <>
+      <span><Icon name="grammar" />{plural(lessons, 'урок', 'урока', 'уроков')} грамматики</span>
+      <span><Icon name="cards" />{plural(words, 'слово', 'слова', 'слов')} для карточек</span>
+      <span><Icon name="books" />{texts ? plural(texts.filter((t) => t.level === n).length, 'текст', 'текста', 'текстов') : 'тексты'}</span>
+    </>
   );
 }
 

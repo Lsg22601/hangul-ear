@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Keyboard from '../components/Keyboard';
 import LiveKeyboard from '../components/LiveKeyboard';
 import DiffView from '../components/DiffView';
+import { LayoutHint } from '../components/KoSetup';
+import { openSetup } from '../lib/koSetup';
 import Icon from '../components/Icon';
 import {
   LETTERS, GROUPS, KEY_OF, SHIFT_KEY_OF, keyFor, keysFor, sampleSyllable, compose, isVowel,
@@ -33,8 +35,8 @@ export default function Alphabet() {
       </p>
       {!voiceOk && (
         <div className="note">
-          Браузер не нашёл корейский голос, поэтому озвучки не будет. В Windows: Параметры → Время и язык → Речь →
-          «Добавить голоса» → Корейский. После установки перезапустите браузер.
+          Браузер не нашёл корейский голос, поэтому озвучки не будет.{' '}
+          <button className="btn sec sm" onClick={openSetup}>Как установить</button>
         </div>
       )}
 
@@ -283,6 +285,7 @@ function SyllableTrainer() {
           placeholder="한"
           lang="ko"
         />
+        <LayoutHint value={input} />
       </div>
       {!result?.perfect && <LiveKeyboard target={target} input={input} inputRef={inputRef} />}
       {result && (

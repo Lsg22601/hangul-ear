@@ -24,6 +24,11 @@ aside { position: absolute; top: 0; left: 0; bottom: 0; width: 230px; background
 .label { white-space: nowrap; transition: opacity .15s ease; }
 .logo { font-size: 20px; font-weight: 700; margin: 0 10px 24px; cursor: pointer; white-space: nowrap; }
 .logo-ear { color: var(--accent); }
+/* Булавка у логотипа: стоит на своём месте раскрытого меню, поэтому в свёрнутом (64 px) её не видно */
+aside .pin-top { position: absolute; top: 15px; left: 184px; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border-radius: 9px;
+  border: 1px solid transparent; background: none; color: var(--muted); font-size: 15px; cursor: pointer; }
+aside .pin-top:hover { background: var(--panel2); color: var(--text); }
+aside .pin-top.on { background: var(--tint-pink2); border-color: var(--accent); color: var(--accent); }
 nav { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: transparent transparent; }
 nav:hover { scrollbar-color: var(--line) transparent; }
 nav::-webkit-scrollbar { width: 6px; }
@@ -396,7 +401,7 @@ table.words td { vertical-align: top; padding: 8px; }
   nav .ico .ic svg { width: 16px; height: 16px; }
   nav button { padding: 4px 10px 4px 4px; }
   nav button.active { box-shadow: inset 0 -2px 0 var(--t, var(--accent)); }
-  nav .sep, .aside-foot, aside .pin { display: none; }
+  nav .sep, .aside-foot, aside .pin, aside .pin-top { display: none; }
   aside .pin.theme-btn { display: flex; width: auto; flex-shrink: 0; margin: 0 0 0 auto; padding: 4px; }
   aside .pin.theme-btn .label { display: none; }
   main { padding: 16px 14px; }
@@ -777,13 +782,22 @@ aside .pin kbd { margin-left: 4px; }
 .lvl-pill.l3, .lvl-pill.l4 { background: var(--tint-yellow2); color: var(--note-text); }
 
 .start-card { margin-bottom: 16px; }
-.start-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.start-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; background: var(--panel2); border: 1px solid var(--line);
+.start-opt { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: var(--panel2); border: 1px solid var(--line);
   border-radius: 12px; padding: 14px 16px; color: var(--text); font: inherit; cursor: pointer; transition: border-color .15s, transform .15s; }
 .start-opt:hover { border-color: var(--accent2); transform: translateY(-1px); }
 .start-opt.main { border: 2px solid var(--accent); }
-.start-big { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
-.lvl-chip { font-family: var(--font-ko, "Malgun Gothic"), sans-serif; }
+.start-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.start-or { font-weight: 600; margin: 20px 0 4px; }
+.lvl-scale { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 12px 0; }
+.lvl-scale button { position: relative; font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 4px; cursor: pointer; }
+.lvl-scale button:hover { border-color: var(--accent2); }
+.lvl-scale button.on { background: var(--tint-pink2); border-color: var(--accent); }
+.lvl-scale b { display: block; font-size: 18px; }
+.lvl-scale small { font-size: 12px; color: var(--muted); }
+.lvl-about { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 18px; align-items: center; background: var(--panel2); border-radius: 12px; padding: 14px 16px; line-height: 1.45; }
+.lvl-about small { display: block; color: var(--muted); font-size: 12.5px; margin-bottom: 2px; }
+.lvl-about small:not(:first-child) { margin-top: 10px; }
+.lvl-about span:not(.ic) { display: block; font-size: 14px; margin-top: 4px; }
 
 .lvl-badge { background: var(--accent); color: #fff; border-radius: 12px; padding: 8px 14px; text-align: center; cursor: pointer; flex-shrink: 0; line-height: 1.1; }
 .lvl-badge b { display: block; font-size: 22px; }
@@ -831,7 +845,9 @@ aside .pin kbd { margin-left: 4px; }
 .lvl-step.warn { background: var(--tint-yellow); border-color: var(--warn-line); }
 
 @media (max-width: 720px) {
-  .start-grid, .pt-opts { grid-template-columns: 1fr; }
+  .pt-opts, .lvl-about { grid-template-columns: 1fr; }
+  .lvl-scale { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .start-opt { flex-wrap: wrap; } .start-text { flex-basis: 60%; } .start-opt .btn { width: 100%; text-align: center; }
   .lvl-panel-top { flex-wrap: wrap; }
   .pt-q { font-size: 22px; }
 }
@@ -877,6 +893,7 @@ aside .pin kbd { margin-left: 4px; }
 @media (min-width: 721px) and (max-height: 900px) {
   aside { padding: 14px 12px 10px; }
   .logo { margin-bottom: 14px; }
+  aside .pin-top { top: 10px; }
   nav button, aside .pin { padding-top: 3px; padding-bottom: 3px; margin-bottom: 1px; }
   nav .ico .ic, aside .pin .ico .ic { width: 28px; height: 28px; }
   nav .sep { margin: 8px 10px 3px; padding-top: 4px; }
@@ -958,3 +975,28 @@ aside .pin kbd { margin-left: 4px; }
 .order-answer .chip, .order-bank .chip { font-size: 17px; padding: 8px 14px; }
 .order-bank { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .order-bank .chip.used { opacity: .25; }
+
+/* Путь обучения */
+.path-step { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; font: inherit; text-align: left; color: var(--text);
+  background: none; border: 1px solid transparent; border-bottom-color: var(--line); border-radius: 8px; padding: 9px 8px; cursor: pointer; }
+.path-step:last-child { border-bottom-color: transparent; }
+.path-step:hover { background: var(--panel2); }
+.path-step.now { background: var(--tint-pink); border-color: var(--accent); }
+.path-text b { display: block; font-size: 15px; }
+.path-text small { color: var(--muted); font-size: 13px; }
+.path-text .bar { display: block; height: 5px; margin-top: 5px; max-width: 260px; }
+.path-act { font-size: 13px; font-weight: 600; color: var(--accent2); white-space: nowrap; }
+.path-step.now .path-act { background: var(--accent); color: var(--on-accent, #fff); padding: 8px 12px; border-radius: 8px; }
+
+/* Подсказки новичку и установка корейского языка */
+.tip p { font-size: 14.5px; line-height: 1.5; margin: 10px 0 14px; }
+.tip .news-x { padding: 8px; margin: -6px -8px -6px 0; }
+.tip-dots { display: flex; gap: 5px; }
+.tip-dots i { width: 7px; height: 7px; border-radius: 9px; background: var(--line); }
+.tip-dots i.on { width: 18px; background: var(--accent); }
+.tip-off { background: none; border: 0; padding: 10px 0 0; font: inherit; font-size: 12.5px; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.ko-needs { display: grid; gap: 6px; margin: 12px 0; font-size: 14px; }
+.ko-steps { margin: 12px 0; padding-left: 20px; font-size: 14px; line-height: 1.55; }
+.layout-hint { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; text-align: left; margin-top: 8px; padding: 9px 12px; border-radius: 10px; font-size: 14px;
+  background: var(--tint-yellow); border: 1px solid var(--warn-line); color: var(--note-text); }
+.layout-hint > span:nth-child(2) { flex: 1 1 180px; }

@@ -3,6 +3,8 @@ import {
   useAiSettings, PROVIDERS, PROVIDER_IDS, setProvider, setKey, setModel, setQwenRegion, maskKey,
   setBaseUrl, defaultBaseUrl, baseUrlFor, hasCustomBaseUrl, normalizeBaseUrl, isBlockedHttp,
 } from '../lib/aiSettings';
+import { useStore, setTipsOff } from '../lib/storage';
+import { openSetup } from '../lib/koSetup';
 import Icon from '../components/Icon';
 import { ask } from '../components/Dialog';
 import { supabase, currentUser, signOut, useSyncStatus, SYNC_LABELS } from '../lib/cloud';
@@ -130,6 +132,7 @@ export default function Settings() {
       <h1>Настройки</h1>
       <AppearanceCard />
       <InstallCard />
+      <HelpCard />
 
       <h2 className="section-h">ИИ-ассистент</h2>
       <p className="sub">ИИ переводит строки песен, разбирает слова и грамматику и проверяет ваши переводы.</p>
@@ -343,6 +346,20 @@ function AccountCard() {
       <div className="row">
         <button className="btn sec" onClick={() => { setOpen(!open); setMsg(null); }}><Icon name="lock" />Сменить пароль</button>
         <button className="btn sec" onClick={signOut}><Icon name="logout" />Выйти</button>
+      </div>
+    </div>
+  );
+}
+
+/** Подсказки новичку и установка корейского языка */
+function HelpCard() {
+  const { tipsOff } = useStore();
+  return (
+    <div className="card" style={{ marginTop: 16 }}>
+      <h3><Icon name="bulb" />Подсказки и корейский язык</h3>
+      <div className="row">
+        <button className="btn sec" onClick={openSetup}><Icon name="keyboard" />Как установить голос и раскладку</button>
+        <label className="chip"><input type="checkbox" checked={!tipsOff} onChange={(e) => setTipsOff(!e.target.checked)} /> показывать подсказки, с чего начать</label>
       </div>
     </div>
   );

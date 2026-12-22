@@ -18,7 +18,13 @@ export function koreanVoice() {
 
 export const hasKoreanVoice = () => supported && !!koreanVoice();
 
+// Кому сообщить, что озвучку попросили, а корейского голоса нет (подсказка об установке)
+let voiceMissing = null;
+export const onVoiceMissing = (f) => { voiceMissing = f; };
+
 export function speak(text, { rate = 1, onend } = {}) {
+  // список голосов браузер отдаёт не сразу, поэтому проверяем с задержкой
+  if (!hasKoreanVoice()) setTimeout(() => { if (!hasKoreanVoice()) voiceMissing?.(); }, 800);
   if (!supported) return;
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
