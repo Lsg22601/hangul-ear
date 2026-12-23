@@ -49,6 +49,8 @@ nav + .pin { margin-top: 8px; }
 .aside-foot { font-size: 11px; color: var(--faint); padding: 6px 10px 0; }
 
 @media (hover: hover) and (min-width: 721px) {
+  /* Когда разделы не помещаются по высоте, полоса прокрутки встаёт в отступ меню и не обрезает иконки */
+  nav { scrollbar-gutter: stable; margin-right: -11px; }
   /* Меню раскрывается вместе со страницей: контент плавно сдвигается вправо.
      Сворачивается с задержкой, чтобы не «мигать», если курсор случайно вышел за край */
   .side-wrap:not(.pinned) { width: 64px; transition: width .22s ease .3s; }
@@ -1000,3 +1002,36 @@ aside .pin kbd { margin-left: 4px; }
 .layout-hint { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; text-align: left; margin-top: 8px; padding: 9px 12px; border-radius: 10px; font-size: 14px;
   background: var(--tint-yellow); border: 1px solid var(--warn-line); color: var(--note-text); }
 .layout-hint > span:nth-child(2) { flex: 1 1 180px; }
+
+/* Диалог с ИИ */
+.talk-tile { color: inherit; text-decoration: none; }
+.talk-nokey { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 16px; }
+.talk-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.talk-side { display: flex; flex-direction: column; gap: 16px; }
+.talk-grid h3 { margin-top: 0; }
+.talk-top { justify-content: space-between; margin-bottom: 12px; }
+.talk-goals, .talk-good { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; line-height: 1.5; }
+.talk-good { margin-bottom: 18px; }
+.talk-goals li:not(.done) .ic { filter: saturate(.3); }
+.talk-goals li.done { color: var(--ok-text); }
+.talk-phrases, .talk-hints { display: flex; flex-direction: column; gap: 8px; }
+.talk-phrases > div, .talk-hints > div { display: flex; align-items: center; gap: 10px; }
+.talk-phrases .ko-word, .talk-hints .ko-word { display: block; font-size: 16px; }
+.talk-phrases .muted, .talk-hints .muted { font-size: 13px; }
+.talk-nosay { width: 44px; flex-shrink: 0; }
+.talk-hints { background: var(--panel2); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+.talk-log { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.talk-chat .talk-log { max-height: 52vh; min-height: 160px; overflow-y: auto; scrollbar-width: thin; }
+.bubble { max-width: 82%; padding: 10px 14px; border-radius: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.bubble.ai { align-self: flex-start; background: var(--panel2); border-bottom-left-radius: 4px; }
+.bubble.me { align-self: flex-end; background: var(--tint-blue2); border-bottom-right-radius: 4px; }
+.bubble.ko-word, .bubble .ko-word { font-size: 18px; }
+.bubble-tools { display: flex; gap: 6px; margin-top: 6px; }
+.talk-input { display: flex; gap: 8px; }
+.talk-input .big-input { font-size: 20px; min-width: 0; }
+.talk-error { margin-top: 10px; font-size: 14px; }
+.talk-fix { padding: 10px 0; border-top: 1px solid var(--line); line-height: 1.5; }
+.talk-fix .was { color: var(--bad); text-decoration: line-through; text-decoration-thickness: 1px; }
+.talk-fix .now { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 18px; }
+@media (max-width: 1000px) { .talk-grid { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .talk-input { flex-wrap: wrap; } .talk-input .btn { width: 100%; justify-content: center; } .bubble { max-width: 92%; } }

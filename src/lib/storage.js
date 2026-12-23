@@ -57,8 +57,8 @@ function markActive(d) {
 /* ---------- Журнал по дням и цель ---------- */
 
 // Очки за действия: так считается дневная цель и активность на календаре
-export const POINTS = { card: 1, line: 2, letter: 1, speech: 1, grammar: 1, reading: 1, text: 2, drill: 1 };
-export const LOG_LABELS = { card: 'карточки', line: 'строки диктанта', letter: 'алфавит', speech: 'произношение', grammar: 'грамматика', reading: 'правила чтения', text: 'тексты', drill: 'тренажёры' };
+export const POINTS = { card: 1, line: 2, letter: 1, speech: 1, grammar: 1, reading: 1, text: 2, drill: 1, talk: 2 };
+export const LOG_LABELS = { card: 'карточки', line: 'строки диктанта', letter: 'алфавит', speech: 'произношение', grammar: 'грамматика', reading: 'правила чтения', text: 'тексты', drill: 'тренажёры', talk: 'диалог с ИИ' };
 
 function bump(d, kind, n = 1) {
   const day = ((d.log ??= {})[fmtDay(new Date())] ??= {});
@@ -377,6 +377,40 @@ export const textDictDone = (t, text) => text.lines.filter((_, i) => t?.dict?.[i
 
 /** Текст пройден: на вопросы ответили хотя бы на 80% */
 export const textDone = (t) => !!t && t.best / t.total >= 0.8;
+
+/* ---------- Диалог с ИИ ---------- */
+// talks[id]: draft — незаконченный разговор {at, level, lines, goals, hints, ended}, last — последний с разбором, n — сколько закончено
+
+export function startTalk(id, level, open) {
+  update((d) => {
+    ((d.talks ??= {})[id] ??= { n: 0 }).draft = { at: Date.now(), level, lines: [{ who: 'ai', ...open }], goals: [], hints: [], ended: false };
+  });
+}
+
+/** Реплика ученика и ответ ИИ — вместе: если запрос не удался, в переписке ничего не остаётся */
+export function addTalkTurn(id, at, text, turn) {
+  update((d) => {
+    const t = d.talks?.[id]?.draft;
+    if (!t || t.at !== at) return; // пока ждали ответ, разговор начали заново
+    t.lines.push({ who: 'me', ko: text }, { who: 'ai', ko: turn.ko, ru: turn.ru });
+    t.goals = [...new Set([...t.goals, ...turn.goals])];
+    t.hints = turn.hints;
+    t.ended = turn.finished;
+    bump(d, 'talk');
+  });
+}
+
+export function finishTalk(id, at, review) {
+  update((d) => {
+    const t = d.talks?.[id];
+    if (t?.draft?.at !== at) return;
+    const { hints, ended, ...rest } = t.draft;
+    t.last = { ...rest, review };
+    t.n++;
+    delete t.draft;
+    markActive(d);
+  });
+}
 
 /** Подсказки новичку: выключить или вернуть */
 export function setTipsOff(off) {

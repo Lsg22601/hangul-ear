@@ -4,6 +4,9 @@ import {
   AiError, SYSTEM, EXAMPLE_JSON, buildPrompt, analysisJsonSchema, normalizeAnalysis,
   WORDS_SYSTEM, WORDS_EXAMPLE_JSON, buildWordsPrompt, wordsJsonSchema, normalizeWords,
 } from './aiSchema';
+import {
+  talkSystem, talkPrompt, TalkTurnSchema, TALK_EXAMPLE, normalizeTurn, REVIEW_SYSTEM, reviewPrompt, TalkReviewSchema, REVIEW_EXAMPLE, normalizeReview, jsonSchema,
+} from './talk';
 
 const baseUrl = (p) => baseUrlFor(p, getAiSettings());
 const custom = (p) => hasCustomBaseUrl(p, getAiSettings());
@@ -123,7 +126,7 @@ async function jsonRequest(p, { system, user, schemaName, schema, normalize }) {
     }
     const choice = data?.choices?.[0];
     if (choice?.finish_reason === 'length') throw new AiError('long', 'Ответ получился слишком длинным и оборвался. Попробуйте ещё раз.');
-    if (choice?.finish_reason === 'content_filter') throw new AiError('refusal', 'Модель отказалась разбирать эту строку (сработал фильтр). Попробуйте другого провайдера.');
+    if (choice?.finish_reason === 'content_filter') throw new AiError('refusal', 'Модель отказалась отвечать (сработал фильтр). Попробуйте другого провайдера.');
     const parsed = normalize(extractJson(choice?.message?.content));
     if (parsed) return { ...parsed, model: data.model || model };
     // DeepSeek иногда возвращает пустой ответ в JSON-режиме — пробуем ещё раз
@@ -132,4 +135,26 @@ async function jsonRequest(p, { system, user, schemaName, schema, normalize }) {
   throw new AiError('parse', lastProblem === 'empty'
     ? 'Модель вернула пустой ответ. Попробуйте ещё раз.'
     : 'Модель ответила не в том формате. Попробуйте ещё раз или выберите другую модель.');
+}
+
+/** Ответ персонажа на реплику ученика («Диалог с ИИ») */
+export async function talkTurn(p, args) {
+  return (await jsonRequest(p, {
+    system: `${talkSystem(args)}\n\nОтвечай только одним JSON-объектом без пояснений вокруг. Структура JSON — как в этом примере:\n${TALK_EXAMPLE}`,
+    user: talkPrompt(args),
+    schemaName: 'talk_turn',
+    schema: jsonSchema(TalkTurnSchema),
+    normalize: (raw) => { const value = normalizeTurn(raw, args.talk.goals.length); return value && { value }; },
+  })).value;
+}
+
+/** Разбор всего разговора */
+export async function talkReview(p, args) {
+  return (await jsonRequest(p, {
+    system: `${REVIEW_SYSTEM}\n\nОтвечай только одним JSON-объектом без пояснений вокруг. Структура JSON — как в этом примере:\n${REVIEW_EXAMPLE}`,
+    user: reviewPrompt(args),
+    schemaName: 'talk_review',
+    schema: jsonSchema(TalkReviewSchema),
+    normalize: (raw) => { const value = normalizeReview(raw); return value && { value }; },
+  })).value;
 }

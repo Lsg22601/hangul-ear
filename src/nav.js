@@ -9,6 +9,7 @@ export const NAV = [
   ['cards', 'cards', 'Карточки слов'],
   ['texts', 'books', 'Тексты и диалоги'],
   ['drills', 'target', 'Тренажёры'],
+  ['talk', 'chat', 'Диалог с ИИ'],
   ['sep', 'Песни'],
   ['songs', 'music', 'Мои песни'],
   ['dictation', 'headphones', 'Диктант'],
@@ -18,4 +19,5 @@ export const NAV = [
   ['settings', 'bot', 'Настройки'],
   ['news', 'sparkles', 'Что нового'],
 ];
-export const PAGES = NAV.filter((n) => n[0] !== 'sep');
+// Диалог без сочетания клавиш: иначе он сдвинул бы привычное Alt+9 («Мои песни»).
+export const PAGES = NAV.filter((n) => n[0] !== 'sep' && n[0] !== 'talk');

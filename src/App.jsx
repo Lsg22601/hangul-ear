@@ -32,6 +32,7 @@ const LOADERS = {
   level: () => import('./pages/Level'),
   news: () => import('./pages/News'),
   texts: () => import('./pages/Texts'),
+  talk: () => import('./pages/Talk'),
 };
 const PAGE_VIEWS = Object.fromEntries(Object.entries(LOADERS).map(([k, f]) => [k, lazy(f)]));
 
@@ -159,7 +160,7 @@ function PageView({ page, param, sub }) {
   const View = PAGE_VIEWS[page] || PAGE_VIEWS.home;
   const props = {
     dictation: { songId: param }, karaoke: { songId: param }, reading: { rule: param }, grammar: { lesson: param },
-    level: { param }, texts: { text: param, mode: sub }, cards: { param }, drills: { param },
+    level: { param }, texts: { text: param, mode: sub }, cards: { param }, drills: { param }, talk: { param },
   }[page] || {};
   return <View {...props} />;
 }

@@ -35,3 +35,17 @@ export async function analyzeLine(args) {
     at: Date.now(),
   };
 }
+
+/** «Диалог с ИИ»: {talk, level, lines, text} → {ko, ru, goals, hints, finished} */
+export async function talkTurn(args) {
+  const p = getAiSettings().provider;
+  if (p === 'claude') return (await import('./ai.js')).talkTurn(args);
+  return (await import('./aiCompat.js')).talkTurn(p, args);
+}
+
+/** Разбор разговора: {talk, level, lines} → {summary, good, mistakes, words, tip} */
+export async function talkReview(args) {
+  const p = getAiSettings().provider;
+  if (p === 'claude') return (await import('./ai.js')).talkReview(args);
+  return (await import('./aiCompat.js')).talkReview(p, args);
+}

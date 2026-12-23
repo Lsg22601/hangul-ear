@@ -6,6 +6,9 @@ import { getAiSettings, baseUrlFor, hasCustomBaseUrl } from './aiSettings';
 import {
   AiError, SYSTEM, AnalysisSchema, buildPrompt, WORDS_SYSTEM, WordListSchema, buildWordsPrompt, normalizeWords,
 } from './aiSchema';
+import {
+  talkSystem, talkPrompt, TalkTurnSchema, normalizeTurn, REVIEW_SYSTEM, reviewPrompt, TalkReviewSchema, normalizeReview,
+} from './talk';
 
 function client() {
   const apiKey = getAiSettings().keys.claude;
@@ -108,4 +111,44 @@ export async function generateWords(args) {
   const words = normalizeWords(res.parsed_output, args.exclude);
   if (!words) throw new AiError('parse', 'Не удалось прочитать ответ модели. Попробуйте ещё раз.');
   return words;
+}
+
+/** Запрос с ответом по схеме — для «Диалога с ИИ» */
+async function structured({ system, user, schema, effort }) {
+  const model = getAiSettings().models.claude;
+  const params = {
+    model,
+    max_tokens: 16000,
+    system,
+    output_config: { effort, format: betaZodOutputFormat(schema) },
+    messages: [{ role: 'user', content: user }],
+  };
+  if (model !== 'claude-haiku-5-5') {
+    params.betas = ['server-side-fallback-2026-07-01'];
+    params.fallbacks = 'default';
+  }
+  let res;
+  try {
+    res = await client().beta.messages.parse(params);
+  } catch (e) {
+    throw explain(e);
+  }
+  if (res.stop_reason === 'refusal') throw new AiError('refusal', 'Модель отказалась отвечать. Напишите иначе или выберите другую модель в настройках.');
+  if (res.stop_reason === 'max_tokens') throw new AiError('long', 'Ответ оборвался. Попробуйте ещё раз.');
+  return res.parsed_output;
+}
+
+const need = (value) => {
+  if (!value) throw new AiError('parse', 'Не удалось прочитать ответ модели. Попробуйте ещё раз.');
+  return value;
+};
+
+/** Ответ персонажа на реплику ученика */
+export async function talkTurn(args) {
+  return need(normalizeTurn(await structured({ system: talkSystem(args), user: talkPrompt(args), schema: TalkTurnSchema, effort: 'low' }), args.talk.goals.length));
+}
+
+/** Разбор всего разговора */
+export async function talkReview(args) {
+  return need(normalizeReview(await structured({ system: REVIEW_SYSTEM, user: reviewPrompt(args), schema: TalkReviewSchema, effort: 'medium' })));
 }

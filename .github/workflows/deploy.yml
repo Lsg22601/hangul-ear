@@ -25,6 +25,8 @@ jobs:
           node-version: lts/*
           cache: npm
       - run: npm ci
+      # тест не прошёл — сайт не публикуется, остаётся прежняя версия
+      - run: npm test
       - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
