@@ -23,7 +23,8 @@ self.addEventListener('fetch', (e) => {
     e.respondWith((async () => {
       const cache = await caches.open(CACHE);
       try {
-        const res = await fetch(req);
+        // no-cache: спросить сервер, а не взять страницу, которую браузер хранит до 10 минут
+        const res = await fetch(req, { cache: 'no-cache' });
         if (res.ok) {
           cache.put('index', res.clone());
           pruneAssets(res.clone(), cache);

@@ -48,7 +48,7 @@ export default function WhatsNew({ onClose }) {
   return (
     <div className="news" role="dialog" aria-labelledby="news-title">
       <div className="news-head">
-        <span className="news-tag">{many ? `${list.length} ${plural(list.length)}` : 'Обновление'}</span>
+        <span className="news-tag">{many ? `${list.length} ${plural(list.length)}` : 'Сайт обновлён'}</span>
         <b id="news-title">{many ? 'Пока вас не было' : list[0].title}</b>
         <button className="news-x" onClick={close} aria-label="Закрыть"><Icon name="close" solo /></button>
       </div>
