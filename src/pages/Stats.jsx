@@ -5,6 +5,7 @@ import { MATURE_DAYS } from '../lib/srs';
 import { LESSONS } from '../data/grammar';
 import { speak } from '../lib/tts';
 import Icon from '../components/Icon';
+import WeekCard from '../components/WeekCard';
 
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 const DAY = 864e5;
@@ -134,6 +135,8 @@ export default function Stats() {
           </div>
         </div>
       </div>
+
+      <WeekCard />
 
       <div className="card" style={{ marginTop: 16 }}>
         <div className="row" style={{ justifyContent: 'space-between' }}>

@@ -10,6 +10,7 @@ import { go } from '../router';
 import Icon from '../components/Icon';
 import { useAiSettings, hasKey, PROVIDERS } from '../lib/aiSettings';
 import { GoalRing } from './Stats';
+import WeekCard from '../components/WeekCard';
 
 export default function Home() {
   const s = useStore();
@@ -36,6 +37,8 @@ export default function Home() {
 
       <DayPanel s={s} cardQ={cardQ} learned={learned} goal={goal} todayPts={todayPts}
         nextSong={nextSong} nextLesson={nextLesson} lessonsDone={lessonsDone} alphabetDone={alphabetDone} avg={avg} linesDone={linesDone} />
+
+      <WeekCard home />
 
       <div className="grid g2" style={{ marginTop: 16 }}>
         <WordOfDay cards={s.cards || []} />

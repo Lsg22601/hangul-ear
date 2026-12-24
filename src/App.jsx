@@ -11,6 +11,7 @@ import { queueCounts } from './lib/srs';
 import { currentUser, signOut, useSyncStatus, SYNC_LABELS } from './lib/cloud';
 
 import { NAV, PAGES } from './nav';
+import { useTeamSync } from './lib/team';
 import { applyLook } from './lib/appearance';
 import { confetti } from './lib/confetti';
 
@@ -33,6 +34,9 @@ const LOADERS = {
   news: () => import('./pages/News'),
   texts: () => import('./pages/Texts'),
   talk: () => import('./pages/Talk'),
+  memory: () => import('./pages/Memory'),
+  families: () => import('./pages/Families'),
+  team: () => import('./pages/Team'),
 };
 const PAGE_VIEWS = Object.fromEntries(Object.entries(LOADERS).map(([k, f]) => [k, lazy(f)]));
 
@@ -75,6 +79,7 @@ export default function App() {
   };
 
   useEffect(prefetchPages, []);
+  useTeamSync();
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -161,6 +166,7 @@ function PageView({ page, param, sub }) {
   const props = {
     dictation: { songId: param }, karaoke: { songId: param }, reading: { rule: param }, grammar: { lesson: param },
     level: { param }, texts: { text: param, mode: sub }, cards: { param }, drills: { param }, talk: { param },
+    memory: { songId: param }, families: { param }, alphabet: { param },
   }[page] || {};
   return <View {...props} />;
 }

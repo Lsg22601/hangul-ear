@@ -14,6 +14,7 @@ import Icon from '../components/Icon';
 import { ask } from '../components/Dialog';
 import SpeakCheck from '../components/SpeakCheck';
 import { useAiSettings, hasKey } from '../lib/aiSettings';
+import { familiesOf } from '../data/families';
 import { go } from '../router';
 
 const GRADES = [
@@ -304,6 +305,11 @@ function Review({ onExit }) {
                 </div>
               )}
               {card.note && <div className="muted">{card.note}</div>}
+              {familiesOf(cardKey(card.ko)).length > 0 && (
+                <div className="fc-family"><span className="muted">Семья слов:</span>
+                  {familiesOf(cardKey(card.ko)).map((f) => <span key={f.id} className="tag"><b className="ko-word">{f.ko}</b> {f.ru}: {f.words.filter((w) => w !== cardKey(card.ko)).slice(0, 3).join(', ')}</span>)}
+                </div>
+              )}
             </div>
             <div className="grades">
               {GRADES.map(([g, label, cls]) => (

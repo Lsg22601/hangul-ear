@@ -1035,3 +1035,104 @@ aside .pin kbd { margin-left: 4px; }
 .talk-fix .now { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 18px; }
 @media (max-width: 1000px) { .talk-grid { grid-template-columns: 1fr; } }
 @media (max-width: 720px) { .talk-input { flex-wrap: wrap; } .talk-input .btn { width: 100%; justify-content: center; } .bubble { max-width: 92%; } }
+
+/* Песня по памяти */
+.mem-top { margin-bottom: 12px; gap: 14px; }
+.mem-top .sel { max-width: 320px; }
+.mem-line { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 8px; }
+.mem-line.active { background: var(--tint-pink); }
+.mem-line .btn { margin-top: 4px; }
+.mem-ko { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; font-size: 19px; line-height: 1.5; }
+.mem-gap { font: inherit; padding: 2px 6px; border: 0; border-bottom: 2px solid var(--accent); border-radius: 6px 6px 0 0; background: var(--tint-pink2); color: transparent; cursor: pointer; user-select: none; }
+.mem-gap.on { color: var(--accent); }
+
+/* Семьи слов */
+.fam-grid { grid-template-columns: 270px minmax(0, 1fr); align-items: start; }
+.fam-find { margin: 0 0 10px !important; }
+.fam-list { display: flex; flex-direction: column; gap: 4px; max-height: 70vh; overflow-y: auto; scrollbar-width: thin; }
+.fam-item { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 10px; border: 1px solid transparent; border-radius: 9px; background: none; color: var(--text); text-align: left; font-size: 14px; cursor: pointer; }
+.fam-item b { font-size: 22px; }
+.fam-item:hover { background: var(--panel2); }
+.fam-item.on { background: var(--tint-pink2); border-color: var(--accent); }
+.fam-head { display: flex; gap: 18px; align-items: center; margin-bottom: 16px; }
+.fam-head h2 { margin: 0 0 4px; }
+.fam-root { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 124px; height: 124px; flex-shrink: 0; border-radius: 14px; background: var(--cover-grad); cursor: pointer; }
+.fam-root b { font-size: 58px; line-height: 1.1; }
+.fam-root span { font-size: 18px; color: var(--muted); }
+.fam-words { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.fam-word { display: flex; gap: 6px; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); }
+.fam-word.in { border-color: var(--ok-line); }
+.fam-say { display: flex; flex-direction: column; flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: var(--text); text-align: left; font-size: 14px; cursor: pointer; }
+.fam-say b { font-size: 20px; }
+.fam-say em { font-style: normal; color: var(--accent); }
+.fc-family { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+
+/* Счётные слова */
+.count-pic { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 12px; min-height: 116px; padding: 16px; border-radius: 12px; background: var(--panel2); }
+.count-pic svg { width: clamp(44px, 10vw, 84px); aspect-ratio: 1; }
+.count-q { display: flex; flex-direction: column; align-items: center; }
+.count-q b { font-size: 28px; }
+.count-opt b { font-size: 21px; }
+
+/* Дождь слов */
+.rain-top { gap: 18px; margin: 12px 0 10px; }
+.rain-top .ic.off { filter: grayscale(1); opacity: .35; }
+.rain-sky { position: relative; height: clamp(260px, 44vh, 420px); overflow: hidden; border-radius: 12px; border-bottom: 4px solid var(--accent2); background: var(--cover-grad); margin-bottom: 12px; }
+.rain-drop { position: absolute; height: 40px; display: flex; align-items: center; padding: 0 14px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); font-weight: 600; white-space: nowrap; }
+.rain-drop.low { border-color: var(--accent); }
+.rain-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; text-align: center; background: color-mix(in srgb, var(--panel) 72%, transparent); overflow-y: auto; }
+.rain-mid h3 { margin: 0; }
+.rain-mid .chip { margin: 3px; }
+.rain-tap { display: flex; flex-direction: column; gap: 10px; }
+.rain-typed { min-height: 40px; text-align: center; font-size: 26px; font-weight: 700; }
+.rain-typed .muted { font-weight: 400; }
+.rain-syl { min-width: 60px; padding: 10px 14px; }
+.rain-syl b { font-size: 24px; }
+
+/* Прописи */
+.wr { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; }
+.wr-word { display: flex; flex-direction: column; gap: 8px; align-items: center; width: 100%; }
+.wr-word input { max-width: 300px; }
+.wr-strip { display: flex; gap: 6px; max-width: 100%; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: thin; }
+.wr-item { flex: none; width: 42px; height: 42px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font-size: 20px; cursor: pointer; }
+.wr-item.done { border-color: var(--ok); }
+.wr-item.on { border-color: var(--accent); background: var(--tint-pink2); }
+.wr-pad { width: 100%; max-width: 380px; aspect-ratio: 1; border-radius: 14px; border: 1px solid var(--line); background: var(--panel2); touch-action: none; cursor: crosshair; user-select: none; }
+.wr-pad path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.wr-grid { stroke: var(--line); stroke-dasharray: 6 6; }
+.wr-guide { stroke: color-mix(in srgb, var(--muted) 35%, transparent); stroke-width: 18; }
+.wr-demo { stroke: var(--accent2); stroke-width: 11; }
+.wr-ink { stroke: var(--accent); stroke-width: 9; }
+.wr-num circle { fill: var(--text); }
+.wr-num text { fill: var(--panel); font-size: 12px; font-weight: 700; }
+.wr-num { pointer-events: none; }
+
+/* Итоги недели */
+.week-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; margin-top: 14px; }
+.week-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.week-nums b { display: block; font-size: 26px; line-height: 1.15; }
+.week-nums span { font-size: 13px; color: var(--muted); }
+.week-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-top: 14px; text-align: center; }
+.week-days > div { display: flex; flex-direction: column; justify-content: flex-end; height: 112px; }
+.week-days i { display: block; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--accent2); }
+.week-todo { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font-size: 14px; text-align: left; cursor: pointer; }
+.week-todo > span:nth-child(2) { flex: 1; min-width: 0; }
+.week-todo:hover { border-color: var(--accent2); }
+
+/* Неделя вместе */
+.team-bar { height: 14px; border-radius: 7px; margin: 14px 0 8px; }
+.team-list { display: flex; flex-direction: column; gap: 10px; margin: 18px 0 10px; }
+.team-row { display: grid; grid-template-columns: minmax(0, 180px) minmax(0, 1fr) 56px; gap: 12px; align-items: center; }
+.team-row .bar { margin: 0; }
+.team-row .tag { margin-left: 6px; }
+.team-row b { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 1000px) { .week-grid { grid-template-columns: 1fr; } }
+@media (max-width: 720px) {
+  .fam-grid { grid-template-columns: minmax(0, 1fr); }
+  .fam-list { max-height: 230px; }
+  .fam-root { width: 92px; height: 92px; }
+  .fam-root b { font-size: 42px; }
+  .week-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .team-row { grid-template-columns: minmax(0, 110px) minmax(0, 1fr) 44px; }
+}
+.lvl-tab.on .ic { color: #fff; background: rgba(255, 255, 255, .22); }

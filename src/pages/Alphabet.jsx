@@ -5,6 +5,7 @@ import DiffView from '../components/DiffView';
 import { LayoutHint } from '../components/KoSetup';
 import { openSetup } from '../lib/koSetup';
 import Icon from '../components/Icon';
+import Writing from '../components/Writing';
 import {
   LETTERS, GROUPS, KEY_OF, SHIFT_KEY_OF, keyFor, keysFor, sampleSyllable, compose, isVowel,
 } from '../lib/hangul';
@@ -16,10 +17,13 @@ const rand = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
 const plainKey = (k) => k?.replace('Shift+', '');
 
-export default function Alphabet() {
+export default function Alphabet({ param }) {
   const s = useStore();
   const [hoverKey, setHoverKey] = useState(null);
-  const [tab, setTab] = useState('sound');
+  const [tab, setTab] = useState(param === 'write' ? 'write' : 'sound');
+  const tabs = useRef(null);
+  // #/alphabet/write — сразу к прописям
+  useEffect(() => { if (param === 'write') tabs.current?.scrollIntoView({ block: 'start' }); }, [param]);
   const [voiceOk, setVoiceOk] = useState(hasKoreanVoice());
 
   useEffect(() => {
@@ -86,14 +90,16 @@ export default function Alphabet() {
         </div>
       </div>
 
-      <div className="tabs" style={{ marginTop: 24 }}>
+      <div className="tabs" ref={tabs} style={{ marginTop: 24 }}>
         <button className={tab === 'sound' ? 'active' : ''} onClick={() => setTab('sound')}><Icon name="speaker" />Звук → буква</button>
         <button className={tab === 'keys' ? 'active' : ''} onClick={() => setTab('keys')}><Icon name="keyboard" />Буква → клавиша</button>
         <button className={tab === 'syll' ? 'active' : ''} onClick={() => setTab('syll')}><Icon name="pen" />Диктант слогов</button>
+        <button className={tab === 'write' ? 'active' : ''} onClick={() => setTab('write')}><Icon name="pencil" />Прописи</button>
       </div>
       {tab === 'sound' && <SoundQuiz />}
       {tab === 'keys' && <TypingTrainer best={s.typingBest || 0} />}
       {tab === 'syll' && <SyllableTrainer />}
+      {tab === 'write' && <Writing />}
     </>
   );
 }

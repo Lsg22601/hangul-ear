@@ -55,6 +55,7 @@ export default function Songs() {
                   <div className="row" style={{ gap: 6, marginTop: 10 }}>
                     <button className="btn sm" onClick={open}><Icon name="headphones" />Диктант</button>
                     <button className="btn sm sec" onClick={() => go('/karaoke/' + encodeURIComponent(song.id))} title="Караоке: песня целиком с подсветкой строк"><Icon name="karaoke" solo /></button>
+                    <button className="btn sm sec" onClick={() => go('/memory/' + encodeURIComponent(song.id))} title="Песня по памяти: слова исчезают шаг за шагом"><Icon name="mic" solo /></button>
                     {song.source === 'youtube' && (
                       <button className="btn sm sec" onClick={() => setEditing({ mode: 'sync', song })} title="Поправить тайминги строк"><Icon name="timer" solo /></button>
                     )}

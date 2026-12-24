@@ -1,11 +1,11 @@
 // Караоке: песня играет целиком, текущая строка подсвечивается; под строками — перевод, кириллица, произношение.
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../lib/storage';
-import { loadYT, ytErrorText } from '../lib/youtube';
-import { speak, stopSpeak } from '../lib/tts';
+import { useSongPlayer } from '../lib/useSongPlayer';
 import { fmtTime } from '../lib/lyrics';
 import { cyrillic } from '../lib/pronounce';
 import { SaidText } from '../components/Pronunciation';
+import SongPlayer from '../components/SongPlayer';
 import SongWords from '../components/SongWords';
 import Icon from '../components/Icon';
 import { go } from '../router';
@@ -29,55 +29,13 @@ export default function Karaoke({ songId }) {
 }
 
 function KaraokeInner({ song }) {
-  const isYT = song.source === 'youtube' && song.videoId;
+  const p = useSongPlayer(song);
+  const { isYT, active, playing, jump } = p;
   const [opts, setOpts] = useState(() => {
     try { return { ...DEFAULT_OPTS, ...JSON.parse(localStorage.getItem(OPT_KEY) || '{}') }; } catch { return DEFAULT_OPTS; }
   });
   const toggle = (k) => setOpts((o) => { const n = { ...o, [k]: !o[k] }; localStorage.setItem(OPT_KEY, JSON.stringify(n)); return n; });
-  const [active, setActive] = useState(-1);
-  const [playing, setPlaying] = useState(false);
-  const [error, setError] = useState(null);
-  const box = useRef(null);
-  const yt = useRef(null);
   const listRef = useRef(null);
-  const ttsRun = useRef(0);
-
-  const timed = song.lines.some((l) => l.start != null);
-
-  // YouTube-плеер с обычными кнопками; позицию опрашиваем, чтобы подсвечивать строку
-  useEffect(() => {
-    if (!isYT) return;
-    let cancelled = false, timer = null;
-    loadYT().then((YT) => {
-      if (cancelled || !box.current) return;
-      box.current.innerHTML = '';
-      const el = document.createElement('div');
-      box.current.appendChild(el);
-      yt.current = new YT.Player(el, {
-        videoId: song.videoId, width: '100%', height: '100%',
-        playerVars: { rel: 0, playsinline: 1, modestbranding: 1 },
-        events: {
-          onError: (e) => setError(ytErrorText(e.data)),
-          onStateChange: (e) => setPlaying(e.data === 1),
-        },
-      });
-      timer = setInterval(() => {
-        const t = yt.current?.getCurrentTime?.();
-        if (t == null) return;
-        let i = -1;
-        song.lines.forEach((l, k) => { if (l.start != null && l.start <= t + 0.15) i = k; });
-        setActive(i);
-      }, 120);
-    }).catch(() => setError('Не удалось загрузить плеер YouTube. Проверьте подключение к интернету.'));
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-      try { yt.current?.destroy(); } catch { /* уже удалён */ }
-      yt.current = null;
-    };
-  }, [isYT, song.videoId]);
-
-  useEffect(() => () => { ttsRun.current++; stopSpeak(); }, []);
 
   // текущая строка — по центру списка
   useEffect(() => {
@@ -86,27 +44,6 @@ function KaraokeInner({ song }) {
     if (!list || !el) return;
     list.scrollTo({ top: el.offsetTop - list.offsetTop - list.clientHeight / 2 + el.offsetHeight / 2, behavior: 'smooth' });
   }, [active]);
-
-  // песня без видео: читаем строки голосом одну за другой
-  const playTTS = (from = 0) => {
-    const run = ++ttsRun.current;
-    setPlaying(true);
-    const step = (i) => {
-      if (run !== ttsRun.current) return;
-      if (i >= song.lines.length) { setPlaying(false); setActive(-1); return; }
-      setActive(i);
-      speak(song.lines[i].ko, { onend: () => setTimeout(() => step(i + 1), 450) });
-    };
-    step(from);
-  };
-  const stopTTS = () => { ttsRun.current++; stopSpeak(); setPlaying(false); };
-
-  const jump = (i) => {
-    if (isYT) {
-      const l = song.lines[i];
-      if (l.start != null && yt.current?.seekTo) { yt.current.seekTo(l.start, true); yt.current.playVideo(); }
-    } else playTTS(i);
-  };
 
   const transOf = (l, i) => l.ru || song.progress?.[i]?.userRu || song.progress?.[i]?.ai?.translation_ru || '';
   const anyTrans = song.lines.some((l, i) => transOf(l, i));
@@ -121,28 +58,14 @@ function KaraokeInner({ song }) {
         </div>
         <div className="row">
           <button className="btn sec sm" onClick={() => go('/dictation/' + encodeURIComponent(song.id))}><Icon name="headphones" />Диктант</button>
+          <button className="btn sec sm" onClick={() => go('/memory/' + encodeURIComponent(song.id))}><Icon name="mic" />По памяти</button>
           <button className="btn sec sm" onClick={() => go('/songs')}>← Все песни</button>
         </div>
       </div>
 
       <div className="grid kara-grid">
         <div>
-          {isYT ? (
-            <div className="player">
-              <div ref={box} className="yt-box" />
-              {error && <div className="player-msg err">{error}</div>}
-            </div>
-          ) : (
-            <div className="player tts">
-              <div className={'wave' + (playing ? ' on' : '')}>
-                {Array.from({ length: 14 }, (_, i) => <i key={i} style={{ animationDelay: `${i * 0.07}s` }} />)}
-              </div>
-              <button className="btn" onClick={() => (playing ? stopTTS() : playTTS(Math.max(0, active)))}>
-                <Icon name={playing ? 'close' : 'play'} />{playing ? 'Остановить' : 'Слушать песню'}
-              </button>
-            </div>
-          )}
-          {isYT && !timed && <div className="note" style={{ marginTop: 10 }}>У строк нет таймингов, поэтому подсветка не работает. Добавьте их в «Моих песнях» (кнопка с секундомером).</div>}
+          <SongPlayer p={p} />
 
           <div className="kara-now">
             {cur ? (

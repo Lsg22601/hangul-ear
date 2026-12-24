@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { DEMO_SONG } from '../data/demoSong';
 import { LETTERS } from './hangul';
 import { newSrs, schedule } from './srs';
+import { MEMORY_POINTS } from './memory';
 
 const KEY = 'hangul-ear-v1';
 const SAVED_AT = 'hangul-ear-saved-at';
@@ -57,8 +58,8 @@ function markActive(d) {
 /* ---------- Журнал по дням и цель ---------- */
 
 // Очки за действия: так считается дневная цель и активность на календаре
-export const POINTS = { card: 1, line: 2, letter: 1, speech: 1, grammar: 1, reading: 1, text: 2, drill: 1, talk: 2 };
-export const LOG_LABELS = { card: 'карточки', line: 'строки диктанта', letter: 'алфавит', speech: 'произношение', grammar: 'грамматика', reading: 'правила чтения', text: 'тексты', drill: 'тренажёры', talk: 'диалог с ИИ' };
+export const POINTS = { card: 1, line: 2, letter: 1, speech: 1, grammar: 1, reading: 1, text: 2, drill: 1, talk: 2, memory: 1 };
+export const LOG_LABELS = { card: 'карточки', line: 'строки диктанта', letter: 'алфавит', speech: 'произношение', grammar: 'грамматика', reading: 'правила чтения', text: 'тексты', drill: 'тренажёры', talk: 'диалог с ИИ', memory: 'песни по памяти' };
 
 function bump(d, kind, n = 1) {
   const day = ((d.log ??= {})[fmtDay(new Date())] ??= {});
@@ -144,6 +145,7 @@ export function upsertSong(song) {
 export function deleteSong(id) {
   update((d) => {
     d.songs = d.songs.filter((x) => x.id !== id);
+    if (d.memory) delete d.memory[id];
   });
 }
 
@@ -410,6 +412,34 @@ export function finishTalk(id, at, review) {
     delete t.draft;
     markActive(d);
   });
+}
+
+/* ---------- Песня по памяти ---------- */
+
+/** Шаг пройден. memory[songId]: step — самый дальний шаг, days[шаг] — день последнего прохождения (очки раз в день) */
+export function finishMemory(songId, step) {
+  update((d) => {
+    const m = ((d.memory ??= {})[songId] ??= { step: -1, days: {} });
+    const day = fmtDay(new Date());
+    m.step = Math.max(m.step, step);
+    if (m.days[step] !== day) bump(d, 'memory', MEMORY_POINTS);
+    m.days[step] = day;
+  });
+}
+
+/** Рекорд «Дождя слов» */
+export function setRainBest(n) {
+  update((d) => { if (n > (d.rainBest || 0)) d.rainBest = n; });
+}
+
+/** Итог недели закрыт: week — понедельник недели, в которую его закрыли */
+export function hideWeek(week) {
+  update((d) => { d.weekSeen = week; });
+}
+
+/** «Неделя вместе»: имя для других или null, если вы не участвуете */
+export function setTeam(team) {
+  update((d) => { d.team = team; });
 }
 
 /** Подсказки новичку: выключить или вернуть */

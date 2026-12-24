@@ -6,6 +6,8 @@ import { VERBS, FORMS, TYPES, TYPE_NAMES, conjugate, explain, verbType } from '.
 import { compareLine } from '../lib/compare';
 import { NUMBER_KINDS, checkNumber } from '../lib/numbers';
 import { speak, hasKoreanVoice } from '../lib/tts';
+import RainGame from '../components/RainGame';
+import CountDrill from '../components/CountDrill';
 import DiffView from '../components/DiffView';
 import { LayoutHint } from '../components/KoSetup';
 import Icon from '../components/Icon';
@@ -13,14 +15,14 @@ import { confetti } from '../lib/confetti';
 import { go } from '../router';
 import { TEXTS, textsOfLevel } from '../data/texts';
 
-const TABS = [['sounds', 'headphones', 'Похожие звуки'], ['numbers', 'hash', 'Числа на слух'], ['conj', 'pen', 'Спряжение'], ['order', 'lyrics', 'Собери строку']];
+const TABS = [['sounds', 'headphones', 'Похожие звуки'], ['numbers', 'hash', 'Числа на слух'], ['counters', 'cards', 'Счётные слова'], ['conj', 'pen', 'Спряжение'], ['order', 'lyrics', 'Собери строку'], ['rain', 'weather', 'Дождь слов']];
 
 export default function Drills({ param }) {
   const tab = TABS.some((t) => t[0] === param) ? param : 'sounds';
   return (
     <>
       <h1>Тренажёры</h1>
-      <p className="sub">Короткие упражнения на то, что труднее всего в диктантах: различать звуки и числа на слух, ставить глагол в нужную форму и собирать строку из слов.</p>
+      <p className="sub">Короткие упражнения на то, что труднее всего в диктантах: различать звуки и числа на слух, считать предметы, ставить глагол в нужную форму, собирать строку из слов и быстро печатать.</p>
       <div className="lvl-tabs" role="tablist">
         {TABS.map(([id, icon, name]) => (
           <button key={id} role="tab" className={'lvl-tab' + (tab === id ? ' on' : '')} onClick={() => go('/drills/' + id)}>
@@ -28,7 +30,7 @@ export default function Drills({ param }) {
           </button>
         ))}
       </div>
-      {tab === 'sounds' ? <SoundDrill key="s" /> : tab === 'numbers' ? <NumberDrill key="n" /> : tab === 'order' ? <OrderDrill key="o" /> : <ConjDrill key="c" />}
+      {tab === 'sounds' ? <SoundDrill key="s" /> : tab === 'numbers' ? <NumberDrill key="n" /> : tab === 'counters' ? <CountDrill key="k" /> : tab === 'rain' ? <RainGame key="r" /> : tab === 'order' ? <OrderDrill key="o" /> : <ConjDrill key="c" />}
     </>
   );
 }

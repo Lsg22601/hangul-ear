@@ -7,6 +7,7 @@ export const NAV = [
   ['reading', 'reading', 'Правила чтения'],
   ['grammar', 'grammar', 'Уроки грамматики'],
   ['cards', 'cards', 'Карточки слов'],
+  ['families', 'family', 'Семьи слов'],
   ['texts', 'books', 'Тексты и диалоги'],
   ['drills', 'target', 'Тренажёры'],
   ['talk', 'chat', 'Диалог с ИИ'],
@@ -14,10 +15,12 @@ export const NAV = [
   ['songs', 'music', 'Мои песни'],
   ['dictation', 'headphones', 'Диктант'],
   ['karaoke', 'karaoke', 'Караоке'],
+  ['memory', 'mic', 'Песня по памяти'],
   ['sep', 'Прогресс'],
   ['stats', 'stats', 'Статистика'],
+  ['team', 'party', 'Неделя вместе'],
   ['settings', 'bot', 'Настройки'],
   ['news', 'sparkles', 'Что нового'],
 ];
-// Диалог без сочетания клавиш: иначе он сдвинул бы привычное Alt+9 («Мои песни»).
-export const PAGES = NAV.filter((n) => n[0] !== 'sep' && n[0] !== 'talk');
+// Новые разделы без сочетаний клавиш: иначе они сдвинули бы привычное Alt+9 («Мои песни»).
+export const PAGES = NAV.filter((n) => !['sep', 'talk', 'families'].includes(n[0]));
